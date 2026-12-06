@@ -58,14 +58,15 @@ class EasyMoMoAccessibilityService : AccessibilityService() {
 
         // Fast-path filter before Binder IPC (rootInActiveWindow) so non-USSD apps incur zero overhead.
         val eventPkg = event.packageName?.toString().orEmpty()
-        if (eventPkg == packageName &&
-            eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED &&
+        val isPotentialDismissEvent = (eventType == AccessibilityEvent.TYPE_WINDOW_STATE_CHANGED && eventPkg !in ALLOWED_USSD_PACKAGES) ||
+            (eventType == AccessibilityEvent.TYPE_WINDOW_CONTENT_CHANGED && eventPkg == packageName)
+        if (isPotentialDismissEvent &&
             ussdWindowObservedInSession &&
             !captureActive
         ) {
             if (findUssdWindowRoot(AccessibilityEvent.INVALID_POSITION) == null) {
                 ussdWindowObservedInSession = false
-                UssdDiagnosticLog.log("ACCESSIBILITY", "USSD dialog closed; focus returned to EasyMoMo")
+                UssdDiagnosticLog.log("ACCESSIBILITY", "USSD dialog closed; focus returned ($eventPkg)")
                 UssdPromptObserver.onUssdWindowClosed()
             }
             return

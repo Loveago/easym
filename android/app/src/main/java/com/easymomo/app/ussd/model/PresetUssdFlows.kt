@@ -20,7 +20,12 @@ enum class CustomUssdFeatureKey(
     EVD_BALANCE("EVD_BALANCE", "EVD Balance", "Auto (MTN SIM)"),
     EVD_COMMISSION("EVD_COMMISSION", "EVD Commission", "Auto (MTN SIM)"),
     MOMO_STATEMENT("MOMO_STATEMENT", "MoMo Statement", "Auto (MTN SIM)"),
-    BUS_WITHDRAWAL("BUS_WITHDRAWAL", "Bus Withdrawal", "Auto (Telecel SIM)")
+    BUS_WITHDRAWAL("BUS_WITHDRAWAL", "Tel Bus Withdrawal", "Auto (Telecel SIM)"),
+    AIRTIME_BUNDLE("AIRTIME_BUNDLE", "Airtime Bundle (*138#)", "Auto (MTN SIM)"),
+    MIDNIGHT_BUNDLE("MIDNIGHT_BUNDLE", "Midnight Bundle (*138#)", "Auto (MTN SIM)"),
+    MARSHUP("MARSHUP", "Marshup (*567#)", "Auto (MTN SIM)"),
+    TELECEL_EVD_BALANCE("TELECEL_EVD_BALANCE", "Telecel EVD Balance", "Auto (Telecel SIM)"),
+    TOPUP_TEL_EVD("TOPUP_TEL_EVD", "Topup Tel EVD", "Auto (Telecel SIM)")
 }
 
 data class PresetUssdFlow(
@@ -334,7 +339,7 @@ object PresetUssdFlows {
 
     val EVD_BALANCE = PresetUssdFlow(
         id = "MTN_EVD_BALANCE",
-        title = "EVD Balance",
+        title = "MTN EVD Balance",
         subtitle = "*171# → 3 → 1",
         group = PresetFlowGroup.STANDALONE,
         featureKey = CustomUssdFeatureKey.EVD_BALANCE,
@@ -513,6 +518,171 @@ object PresetUssdFlows {
                         "current", "evd", "success", "completed", "confirmed"
                     )
                 )
+            )
+        )
+    )
+
+    val AIRTIME_BUNDLE = PresetUssdFlow(
+        id = "AIRTIME_BUNDLE",
+        title = "Airtime Bundle",
+        subtitle = "*138# → 1 → 2 → Phone → Phone → 1 → Amount",
+        group = PresetFlowGroup.STANDALONE,
+        featureKey = CustomUssdFeatureKey.AIRTIME_BUNDLE,
+        network = NetworkType.MTN,
+        transactionType = TransactionType.CUSTOM_USSD,
+        requiresPhone = true,
+        requiresAmount = true,
+        profile = UssdFlowProfile(
+            flowId = "AIRTIME_BUNDLE",
+            network = NetworkType.MTN.code,
+            transactionType = TransactionType.CUSTOM_USSD.code,
+            version = 1,
+            entryCode = "*138#",
+            timeoutSeconds = 90,
+            enabled = true,
+            verifiedWithSim = true,
+            configStatus = "PRESET",
+            steps = listOf(
+                UssdFlowStep("START", StepType.INITIATE_USSD, nextStepId = "STEP_1"),
+                menuStep("STEP_1", "1", listOf("airtime", "bundle", "select"), "STEP_2"),
+                menuStep("STEP_2", "2", listOf("bundle", "other", "buy", "select"), "ENTER_CUSTOMER_NUMBER"),
+                phoneStep("ENTER_CUSTOMER_NUMBER", "CONFIRM_CUSTOMER_NUMBER"),
+                phoneStep("CONFIRM_CUSTOMER_NUMBER", "STEP_1_CONFIRM"),
+                menuStep("STEP_1_CONFIRM", "1", listOf("confirm", "yes", "proceed", "ok", "select"), "ENTER_AMOUNT"),
+                amountStep("ENTER_AMOUNT", "AUTHORIZE_PIN"),
+                optionalPinStep(),
+                terminalResultStep()
+            )
+        )
+    )
+
+    val MIDNIGHT_BUNDLE = PresetUssdFlow(
+        id = "MIDNIGHT_BUNDLE",
+        title = "Midnight Bundle",
+        subtitle = "*138# → 2 → 2 → Phone → Phone → 1 → Amount",
+        group = PresetFlowGroup.STANDALONE,
+        featureKey = CustomUssdFeatureKey.MIDNIGHT_BUNDLE,
+        network = NetworkType.MTN,
+        transactionType = TransactionType.CUSTOM_USSD,
+        requiresPhone = true,
+        requiresAmount = true,
+        profile = UssdFlowProfile(
+            flowId = "MIDNIGHT_BUNDLE",
+            network = NetworkType.MTN.code,
+            transactionType = TransactionType.CUSTOM_USSD.code,
+            version = 1,
+            entryCode = "*138#",
+            timeoutSeconds = 90,
+            enabled = true,
+            verifiedWithSim = true,
+            configStatus = "PRESET",
+            steps = listOf(
+                UssdFlowStep("START", StepType.INITIATE_USSD, nextStepId = "STEP_2A"),
+                menuStep("STEP_2A", "2", listOf("midnight", "bundle", "select"), "STEP_2B"),
+                menuStep("STEP_2B", "2", listOf("midnight", "other", "buy", "select"), "ENTER_CUSTOMER_NUMBER"),
+                phoneStep("ENTER_CUSTOMER_NUMBER", "CONFIRM_CUSTOMER_NUMBER"),
+                phoneStep("CONFIRM_CUSTOMER_NUMBER", "STEP_1_CONFIRM"),
+                menuStep("STEP_1_CONFIRM", "1", listOf("confirm", "yes", "proceed", "ok", "select"), "ENTER_AMOUNT"),
+                amountStep("ENTER_AMOUNT", "AUTHORIZE_PIN"),
+                optionalPinStep(),
+                terminalResultStep()
+            )
+        )
+    )
+
+    val MARSHUP = PresetUssdFlow(
+        id = "MARSHUP",
+        title = "Marshup",
+        subtitle = "*567# → 2 → Phone → Phone → 1 → Amount",
+        group = PresetFlowGroup.STANDALONE,
+        featureKey = CustomUssdFeatureKey.MARSHUP,
+        network = NetworkType.MTN,
+        transactionType = TransactionType.CUSTOM_USSD,
+        requiresPhone = true,
+        requiresAmount = true,
+        profile = UssdFlowProfile(
+            flowId = "MARSHUP",
+            network = NetworkType.MTN.code,
+            transactionType = TransactionType.CUSTOM_USSD.code,
+            version = 1,
+            entryCode = "*567#",
+            timeoutSeconds = 90,
+            enabled = true,
+            verifiedWithSim = true,
+            configStatus = "PRESET",
+            steps = listOf(
+                UssdFlowStep("START", StepType.INITIATE_USSD, nextStepId = "STEP_2"),
+                menuStep("STEP_2", "2", listOf("marshup", "mashup", "other", "buy", "select"), "ENTER_CUSTOMER_NUMBER"),
+                phoneStep("ENTER_CUSTOMER_NUMBER", "CONFIRM_CUSTOMER_NUMBER"),
+                phoneStep("CONFIRM_CUSTOMER_NUMBER", "STEP_1_CONFIRM"),
+                menuStep("STEP_1_CONFIRM", "1", listOf("confirm", "yes", "proceed", "ok", "select"), "ENTER_AMOUNT"),
+                amountStep("ENTER_AMOUNT", "AUTHORIZE_PIN"),
+                optionalPinStep(),
+                terminalResultStep()
+            )
+        )
+    )
+
+    val TELECEL_EVD_BALANCE = PresetUssdFlow(
+        id = "TELECEL_EVD_BALANCE",
+        title = "Telecel EVD Balance",
+        subtitle = "*111# → 4",
+        group = PresetFlowGroup.STANDALONE,
+        featureKey = CustomUssdFeatureKey.TELECEL_EVD_BALANCE,
+        network = NetworkType.TELECEL,
+        transactionType = TransactionType.BALANCE,
+        requiresPhone = false,
+        requiresAmount = false,
+        profile = UssdFlowProfile(
+            flowId = "TELECEL_EVD_BALANCE",
+            network = NetworkType.TELECEL.code,
+            transactionType = TransactionType.BALANCE.code,
+            version = 1,
+            entryCode = "*111#",
+            timeoutSeconds = 60,
+            enabled = true,
+            verifiedWithSim = true,
+            configStatus = "PRESET",
+            steps = listOf(
+                UssdFlowStep("START", StepType.INITIATE_USSD, nextStepId = "STEP_4"),
+                menuStep("STEP_4", "4", listOf("balance", "evd", "check", "select"), "AUTHORIZE_PIN"),
+                optionalPinStep(),
+                terminalResultStep(
+                    successPrompts = listOf(
+                        "balance", "ghs", "ghc", "available", "float",
+                        "current", "evd", "success", "completed", "confirmed"
+                    )
+                )
+            )
+        )
+    )
+
+    val TOPUP_TEL_EVD = PresetUssdFlow(
+        id = "TOPUP_TEL_EVD",
+        title = "Topup Tel EVD",
+        subtitle = "*111# → 5 → Amount",
+        group = PresetFlowGroup.STANDALONE,
+        featureKey = CustomUssdFeatureKey.TOPUP_TEL_EVD,
+        network = NetworkType.TELECEL,
+        transactionType = TransactionType.CUSTOM_USSD,
+        requiresPhone = false,
+        requiresAmount = true,
+        profile = UssdFlowProfile(
+            flowId = "TOPUP_TEL_EVD",
+            network = NetworkType.TELECEL.code,
+            transactionType = TransactionType.CUSTOM_USSD.code,
+            version = 1,
+            entryCode = "*111#",
+            timeoutSeconds = 90,
+            enabled = true,
+            verifiedWithSim = true,
+            configStatus = "PRESET",
+            steps = listOf(
+                UssdFlowStep("START", StepType.INITIATE_USSD, nextStepId = "STEP_5"),
+                menuStep("STEP_5", "5", listOf("topup", "top-up", "evd", "recharge", "select"), "ENTER_AMOUNT"),
+                amountStep("ENTER_AMOUNT", "AUTHORIZE_PIN"),
+                optionalPinStep(),
+                terminalResultStep()
             )
         )
     )

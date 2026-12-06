@@ -13,8 +13,8 @@ android {
         applicationId = "com.easy.momo"
         minSdk = 26
         targetSdk = 36
-        versionCode = 10
-        versionName = "1.0.9"
+        versionCode = 14
+        versionName = "1.0.13"
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
@@ -22,7 +22,7 @@ android {
         val configuredApiBaseUrl = (project.findProperty("API_BASE_URL") as? String)
             ?.trim()
             ?.takeIf { it.isNotEmpty() }
-            ?: "https://backend-omega-blue-30.vercel.app/api/"
+            ?: "https://easym.wolfdatahub.xyz/api/"
         val normalizedApiBaseUrl = if (configuredApiBaseUrl.endsWith("/")) {
             configuredApiBaseUrl
         } else {

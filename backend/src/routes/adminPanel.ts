@@ -7,64 +7,81 @@ const ADMIN_HTML = `<!DOCTYPE html>
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>EasyMoMo Admin Panel</title>
+  <title>EasyMoMo Admin Console</title>
+  <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+  <link rel="alternate icon" href="/favicon.ico" />
   <style>
     :root {
-      --bg: #f4f7f6;
+      --bg: #f3f6f4;
       --surface: #ffffff;
-      --border: #dce5e1;
+      --surface-alt: #f9fbfa;
+      --sidebar: #0b1f18;
+      --sidebar-hover: #143328;
+      --sidebar-active: #0f7a57;
+      --border: #e1e8e4;
       --primary: #0b6e4f;
       --primary-dark: #08543c;
       --primary-soft: #e6f4ef;
+      --mtn: #f59e0b;
+      --mtn-soft: #fef3c7;
+      --telecel: #dc2626;
+      --telecel-soft: #fee2e2;
+      --at: #2563eb;
+      --at-soft: #dbeafe;
       --amber: #d97706;
+      --amber-soft: #fef3c7;
       --danger: #dc2626;
-      --text: #102a22;
-      --muted: #5a7068;
-      --radius: 12px;
+      --danger-soft: #fee2e2;
+      --text: #0f241d;
+      --muted: #5c7068;
+      --radius: 14px;
+      --shadow: 0 1px 3px rgba(15, 36, 29, 0.05), 0 6px 18px rgba(15, 36, 29, 0.04);
     }
     * { box-sizing: border-box; }
     body {
       margin: 0;
-      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      font-family: -apple-system, BlinkMacSystemFont, "Inter", "Segoe UI", Roboto, sans-serif;
       background: var(--bg);
       color: var(--text);
+      -webkit-font-smoothing: antialiased;
     }
     .hidden { display: none !important; }
+    .num { font-variant-numeric: tabular-nums; }
+
+    /* Login */
     .login-wrap {
       min-height: 100vh;
       display: flex;
       align-items: center;
       justify-content: center;
       padding: 24px;
+      background: radial-gradient(circle at top right, #d7efe5 0%, #f3f6f4 45%);
     }
     .login-card {
       width: 100%;
       max-width: 420px;
       background: var(--surface);
       border: 1px solid var(--border);
-      border-radius: 16px;
-      padding: 28px;
-      box-shadow: 0 10px 30px rgba(11, 110, 79, 0.08);
+      border-radius: 18px;
+      padding: 32px;
+      box-shadow: 0 18px 42px rgba(11, 110, 79, 0.12);
     }
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 10px;
-      margin-bottom: 18px;
-    }
+    .brand { display: flex; align-items: center; gap: 12px; margin-bottom: 22px; }
     .brand-badge {
-      width: 38px;
-      height: 38px;
-      border-radius: 10px;
-      background: var(--primary);
+      width: 42px;
+      height: 42px;
+      border-radius: 12px;
+      background: linear-gradient(135deg, #0b6e4f, #10986d);
       color: #fff;
       display: grid;
       place-items: center;
       font-weight: 800;
       font-size: 16px;
+      letter-spacing: 0.5px;
     }
-    .brand h1 { margin: 0; font-size: 20px; color: var(--primary); }
+    .brand h1 { margin: 0; font-size: 20px; color: var(--text); }
     .brand p { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+
     label {
       display: block;
       font-size: 12px;
@@ -76,358 +93,929 @@ const ADMIN_HTML = `<!DOCTYPE html>
       width: 100%;
       padding: 10px 12px;
       border: 1px solid var(--border);
-      border-radius: 8px;
+      border-radius: 9px;
       font-size: 14px;
       color: var(--text);
       background: #fff;
+      transition: border-color .15s, box-shadow .15s;
     }
     input:focus, select:focus {
-      outline: 2px solid rgba(11, 110, 79, 0.2);
+      outline: none;
       border-color: var(--primary);
+      box-shadow: 0 0 0 3px rgba(11, 110, 79, 0.14);
     }
+
     .btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
       gap: 6px;
-      padding: 10px 16px;
-      border: none;
-      border-radius: 8px;
-      font-size: 14px;
+      padding: 9px 15px;
+      border: 1px solid transparent;
+      border-radius: 9px;
+      font-size: 13px;
       font-weight: 600;
       cursor: pointer;
       background: var(--primary);
       color: #fff;
+      transition: background .15s, transform .05s;
+      white-space: nowrap;
     }
     .btn:hover { background: var(--primary-dark); }
-    .btn-sm { padding: 6px 10px; font-size: 12px; }
-    .btn-outline {
-      background: #fff;
-      color: var(--text);
-      border: 1px solid var(--border);
-    }
-    .btn-outline:hover { background: var(--bg); }
+    .btn:active { transform: translateY(1px); }
+    .btn-sm { padding: 6px 10px; font-size: 12px; border-radius: 7px; }
+    .btn-outline { background: #fff; color: var(--text); border-color: var(--border); }
+    .btn-outline:hover { background: var(--surface-alt); border-color: #c8d5cf; }
     .btn-danger { background: var(--danger); }
+    .btn-danger:hover { background: #b91c1c; }
     .btn-amber { background: var(--amber); }
+    .btn-amber:hover { background: #b45309; }
+
+    /* Shell */
+    .shell { display: flex; min-height: 100vh; }
+    .sidebar {
+      width: 248px;
+      flex-shrink: 0;
+      background: var(--sidebar);
+      color: #e6f2ed;
+      display: flex;
+      flex-direction: column;
+      padding: 20px 14px;
+      position: sticky;
+      top: 0;
+      height: 100vh;
+    }
+    .sidebar-brand {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      padding: 4px 8px 18px;
+      border-bottom: 1px solid rgba(255,255,255,0.08);
+      margin-bottom: 14px;
+    }
+    .sidebar-brand .title { font-weight: 800; font-size: 16px; color: #fff; }
+    .sidebar-brand .sub { font-size: 11px; color: #8fb8a8; }
+    .nav-list { display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .nav-item {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      width: 100%;
+      padding: 10px 12px;
+      border: none;
+      border-radius: 10px;
+      background: transparent;
+      color: #b7d2c7;
+      font-size: 13.5px;
+      font-weight: 600;
+      cursor: pointer;
+      text-align: left;
+      transition: background .15s, color .15s;
+    }
+    .nav-item:hover { background: var(--sidebar-hover); color: #fff; }
+    .nav-item.active { background: var(--sidebar-active); color: #fff; }
+    .sidebar-footer {
+      border-top: 1px solid rgba(255,255,255,0.08);
+      padding-top: 14px;
+      margin-top: 14px;
+    }
+    .admin-chip { font-size: 12px; color: #9ec0b2; margin-bottom: 10px; padding: 0 6px; word-break: break-all; }
+
+    .main-col { flex: 1; min-width: 0; display: flex; flex-direction: column; }
     .topbar {
       background: var(--surface);
       border-bottom: 1px solid var(--border);
-      padding: 12px 24px;
+      padding: 14px 24px;
       display: flex;
       align-items: center;
       justify-content: space-between;
+      gap: 12px;
       position: sticky;
       top: 0;
-      z-index: 20;
+      z-index: 10;
     }
-    .shell {
-      max-width: 1280px;
-      margin: 0 auto;
-      padding: 20px 24px 48px;
-    }
-    .tabs {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 8px;
-      margin-bottom: 20px;
-    }
-    .tab-btn {
-      padding: 9px 14px;
-      border-radius: 999px;
-      border: 1px solid var(--border);
+    .page-title { margin: 0; font-size: 18px; font-weight: 700; }
+    .page-sub { margin: 2px 0 0; font-size: 12px; color: var(--muted); }
+    .mobile-nav {
+      display: none;
+      gap: 6px;
+      padding: 10px 16px;
+      overflow-x: auto;
       background: var(--surface);
-      color: var(--muted);
+      border-bottom: 1px solid var(--border);
+    }
+    .mobile-nav .nav-pill {
+      border: 1px solid var(--border);
+      background: #fff;
+      color: var(--text);
+      padding: 7px 12px;
+      border-radius: 999px;
+      font-size: 12px;
       font-weight: 600;
-      font-size: 13px;
       cursor: pointer;
+      white-space: nowrap;
     }
-    .tab-btn.active {
+    .mobile-nav .nav-pill.active {
       background: var(--primary);
-      color: #fff;
       border-color: var(--primary);
+      color: #fff;
     }
-    .kpi-grid {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(190px, 1fr));
-      gap: 14px;
-      margin-bottom: 20px;
+
+    .container { max-width: 1320px; width: 100%; margin: 0 auto; padding: 22px 24px; }
+
+    .grid-4 { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 14px; margin-bottom: 18px; }
+    .grid-2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; margin-bottom: 18px; }
+    @media (max-width: 1040px) {
+      .grid-4 { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+      .grid-2 { grid-template-columns: 1fr; }
     }
+    @media (max-width: 820px) {
+      .sidebar { display: none; }
+      .mobile-nav { display: flex; }
+      .container { padding: 16px; }
+      .topbar { padding: 12px 16px; }
+    }
+
     .card {
       background: var(--surface);
       border: 1px solid var(--border);
       border-radius: var(--radius);
       padding: 18px;
       margin-bottom: 16px;
+      box-shadow: var(--shadow);
     }
-    .card h2 {
-      margin: 0 0 6px;
-      font-size: 16px;
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+      flex-wrap: wrap;
     }
-    .card-sub {
-      margin: 0 0 14px;
-      font-size: 13px;
+    .card-title { margin: 0; font-size: 15px; font-weight: 700; }
+
+    .kpi-card {
+      background: var(--surface);
+      border: 1px solid var(--border);
+      border-radius: var(--radius);
+      padding: 16px 18px;
+      box-shadow: var(--shadow);
+      transition: border-color .15s, transform .1s;
+    }
+    .kpi-card.clickable { cursor: pointer; }
+    .kpi-card.clickable:hover { border-color: var(--primary); transform: translateY(-1px); }
+    .kpi-card.selected { border-color: var(--primary); background: #f2fbf7; box-shadow: 0 0 0 2px rgba(11, 110, 79, 0.14); }
+    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; display: flex; align-items: center; justify-content: space-between; }
+    .kpi-val { font-size: 24px; font-weight: 800; margin-top: 6px; letter-spacing: -0.3px; }
+    .kpi-sub { font-size: 12px; color: var(--muted); margin-top: 4px; }
+
+    .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-bottom: 14px; }
+    .toolbar .grow { flex: 1; min-width: 180px; }
+    .toolbar .w-auto { width: auto; min-width: 135px; }
+
+    .period-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+    .period-pill {
+      padding: 7px 13px;
+      border-radius: 999px;
+      border: 1px solid var(--border);
+      background: #fff;
+      font-size: 12px;
+      font-weight: 600;
       color: var(--muted);
+      cursor: pointer;
     }
-    .kpi-label { font-size: 12px; color: var(--muted); font-weight: 600; }
-    .kpi-val { font-size: 24px; font-weight: 800; margin-top: 6px; color: var(--primary); }
-    .grid-2 {
-      display: grid;
-      grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
-      gap: 16px;
+    .period-pill.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
     }
-    table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 13px;
+
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; font-size: 13px; }
+    th, td { padding: 11px 10px; border-bottom: 1px solid var(--border); text-align: left; vertical-align: middle; }
+    th {
+      font-size: 11px;
+      text-transform: uppercase;
+      letter-spacing: 0.5px;
+      color: var(--muted);
+      background: var(--surface-alt);
+      font-weight: 700;
     }
-    th, td {
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--border);
-      vertical-align: middle;
-    }
-    th { font-size: 11px; text-transform: uppercase; color: var(--muted); letter-spacing: 0.04em; }
-    .badge {
-      display: inline-block;
-      padding: 3px 8px;
+    tbody tr:hover { background: #fafcfb; }
+
+    .pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 3px 9px;
       border-radius: 999px;
       font-size: 11px;
       font-weight: 700;
-      background: var(--primary-soft);
-      color: var(--primary);
     }
-    .badge.warn { background: #fef3c7; color: #92400e; }
-    .badge.danger { background: #fee2e2; color: #991b1b; }
-    .badge.neutral { background: #e5e7eb; color: #374151; }
-    .row { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+    .pill-green { background: var(--primary-soft); color: var(--primary); }
+    .pill-amber { background: var(--amber-soft); color: var(--amber); }
+    .pill-red { background: var(--danger-soft); color: var(--danger); }
+    .pill-blue { background: var(--at-soft); color: var(--at); }
+    .pill-gray { background: #eef2f0; color: var(--muted); }
+
     .toast {
       position: fixed;
       bottom: 20px;
       right: 20px;
-      background: var(--text);
+      background: var(--sidebar);
       color: #fff;
       padding: 12px 18px;
       border-radius: 10px;
       font-size: 13px;
       font-weight: 600;
-      z-index: 100;
-      box-shadow: 0 8px 24px rgba(0,0,0,0.2);
+      box-shadow: 0 10px 24px rgba(0,0,0,0.2);
+      z-index: 99;
     }
-    .error-box {
-      background: #fee2e2;
-      color: #991b1b;
-      padding: 10px 12px;
-      border-radius: 8px;
-      font-size: 13px;
-      margin-bottom: 12px;
-    }
+    .err { color: var(--danger); font-size: 13px; margin-top: 10px; }
+    .muted { color: var(--muted); font-size: 12px; }
   </style>
 </head>
 <body>
   <div id="loginView" class="login-wrap">
-    <form id="loginForm" class="login-card">
+    <div class="login-card">
       <div class="brand">
         <div class="brand-badge">EM</div>
         <div>
           <h1>EasyMoMo Admin</h1>
-          <p>Control Center • Paystack, Agents &amp; USSD</p>
+          <p>Operations, Revenue &amp; Agent Console</p>
         </div>
       </div>
-      <div id="loginError" class="error-box hidden"></div>
-      <label for="loginEmail">Admin Email</label>
-      <input id="loginEmail" type="email" required placeholder="admin@easymomo.app" />
-      <label for="loginPassword">Password</label>
-      <input id="loginPassword" type="password" required placeholder="••••••••" />
-      <div style="margin-top:18px">
-        <button class="btn" style="width:100%" type="submit">Sign In to Admin Panel</button>
-      </div>
-    </form>
+      <form id="loginForm">
+        <label for="loginEmail">Admin Email</label>
+        <input id="loginEmail" type="email" placeholder="admin@easymomo.app" required />
+        <label for="loginPassword">Password</label>
+        <input id="loginPassword" type="password" placeholder="Enter password" required />
+        <div id="loginError" class="err hidden"></div>
+        <button type="submit" class="btn" style="width:100%; margin-top:18px; padding:11px;">Sign In to Console</button>
+      </form>
+    </div>
   </div>
 
-  <div id="appView" class="hidden">
-    <header class="topbar">
-      <div class="brand" style="margin:0">
+  <div id="appView" class="shell hidden">
+    <aside class="sidebar">
+      <div class="sidebar-brand">
         <div class="brand-badge">EM</div>
         <div>
-          <h1>EasyMoMo Admin Panel</h1>
-          <p id="adminIdentity">Signed in</p>
+          <div class="title">EasyMoMo</div>
+          <div class="sub">Admin Console</div>
         </div>
       </div>
-      <div class="row">
-        <button id="refreshBtn" class="btn btn-outline btn-sm" type="button">Refresh</button>
-        <button id="logoutBtn" class="btn btn-outline btn-sm" type="button">Sign Out</button>
-      </div>
-    </header>
-
-    <main class="shell">
-      <nav class="tabs" id="tabNav">
-        <button class="tab-btn active" data-tab="overview">Overview</button>
-        <button class="tab-btn" data-tab="users">Agents &amp; Trials</button>
-        <button class="tab-btn" data-tab="settings">Paystack &amp; Settings</button>
-        <button class="tab-btn" data-tab="plans">Plans &amp; Payments</button>
-        <button class="tab-btn" data-tab="transactions">Transactions</button>
-        <button class="tab-btn" data-tab="ussd">USSD Flows &amp; Bundles</button>
+      <nav class="nav-list" id="sidebarNav">
+        <button class="nav-item active" data-tab="overview">Overview</button>
+        <button class="nav-item" data-tab="payments">Payments &amp; Revenue</button>
+        <button class="nav-item" data-tab="transactions">Transactions</button>
+        <button class="nav-item" data-tab="users">Agents &amp; Trials</button>
+        <button class="nav-item" data-tab="plans">Plans &amp; Bundles</button>
+        <button class="nav-item" data-tab="flows">USSD Flows</button>
+        <button class="nav-item" data-tab="settings">Settings</button>
       </nav>
+      <div class="sidebar-footer">
+        <div id="adminBadge" class="admin-chip"></div>
+        <button id="logoutBtn" class="btn btn-outline btn-sm" style="width:100%;">Sign Out</button>
+      </div>
+    </aside>
 
-      <section id="tab-overview"></section>
-      <section id="tab-users" class="hidden"></section>
-      <section id="tab-settings" class="hidden"></section>
-      <section id="tab-plans" class="hidden"></section>
-      <section id="tab-transactions" class="hidden"></section>
-      <section id="tab-ussd" class="hidden"></section>
-    </main>
+    <div class="main-col">
+      <header class="topbar">
+        <div>
+          <h2 id="pageTitle" class="page-title">Overview</h2>
+          <p id="pageSub" class="page-sub">Platform KPIs, revenue summary, and live activity</p>
+        </div>
+        <button id="refreshBtn" class="btn btn-outline btn-sm">Refresh</button>
+      </header>
+
+      <div class="mobile-nav" id="mobileNav">
+        <button class="nav-pill active" data-tab="overview">Overview</button>
+        <button class="nav-pill" data-tab="payments">Payments</button>
+        <button class="nav-pill" data-tab="transactions">Transactions</button>
+        <button class="nav-pill" data-tab="users">Agents</button>
+        <button class="nav-pill" data-tab="plans">Plans</button>
+        <button class="nav-pill" data-tab="flows">USSD</button>
+        <button class="nav-pill" data-tab="settings">Settings</button>
+      </div>
+
+      <main class="container">
+        <div id="tabContent"></div>
+      </main>
+    </div>
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/admin/app.js"></script>
+  <script src="/admin.js"></script>
 </body>
-</html>`;
+</html>
+`;
 
-const ADMIN_JS = `(() => {
-  const TOKEN_KEY = 'easymomo_admin_token';
-  const USER_KEY = 'easymomo_admin_user';
-  let activeTab = 'overview';
+const ADMIN_JS = `(function() {
+  const TOKEN_KEY = 'easymomo_admin_jwt';
+  let token = localStorage.getItem(TOKEN_KEY) || '';
+  let currentTab = 'overview';
+
+  const paymentFilter = { period: 'daily', status: '', from: '', to: '', q: '' };
+  const txFilter = { period: 'daily', network: '', type: '', status: '', from: '', to: '', q: '' };
+
+  const TAB_META = {
+    overview: ['Overview', 'Platform KPIs, revenue summary, and live activity'],
+    payments: ['Payments & Revenue', 'Track daily, weekly, monthly, and total Paystack subscription revenue'],
+    transactions: ['Transactions', 'Dedicated agent MoMo & EVD transaction ledger with filters and CSV export'],
+    users: ['Agents & Trials', 'Manage agent accounts, trial extensions, roles, and suspensions'],
+    plans: ['Plans & Bundles', 'Configure Paystack subscription plans and data bundles'],
+    flows: ['USSD Flows', 'Inspect USSD automation flow versions and verification status'],
+    settings: ['Settings', 'Paystack keys, Google Sign-In, trial duration, and device limits']
+  };
 
   const $ = (id) => document.getElementById(id);
-  const esc = (v) => String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-  const fmtMoney = (n) => 'GHS ' + Number(n || 0).toFixed(2);
-  const fmtDate = (d) => d ? new Date(d).toLocaleString() : '—';
 
   function showToast(msg) {
-    const el = $('toast');
-    el.textContent = msg;
-    el.classList.remove('hidden');
-    setTimeout(() => el.classList.add('hidden'), 3200);
+    const t = $('toast');
+    t.textContent = msg;
+    t.classList.remove('hidden');
+    clearTimeout(showToast._timer);
+    showToast._timer = setTimeout(() => t.classList.add('hidden'), 2800);
+  }
+
+  function esc(v) {
+    return String(v ?? '').replace(/[&<>"']/g, (c) => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  function fmtMoney(v) {
+    return 'GHS ' + Number(v || 0).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+  }
+
+  function fmtDate(iso) {
+    if (!iso) return '—';
+    return new Date(iso).toLocaleString('en-GB', {
+      day: '2-digit', month: 'short', year: 'numeric', hour: '2-digit', minute: '2-digit'
+    });
+  }
+
+  function statusPill(st) {
+    const s = String(st || '').toUpperCase();
+    if (s === 'ACTIVE' || s === 'SUCCESS' || s === 'SUCCESSFUL') return '<span class="pill pill-green">' + esc(s) + '</span>';
+    if (s === 'TRIAL' || s === 'PENDING' || s === 'PROCESSING' || s === 'AWAITING_VERIFICATION') return '<span class="pill pill-amber">' + esc(s) + '</span>';
+    if (s === 'SUSPENDED' || s === 'FAILED' || s === 'EXPIRED' || s === 'CANCELLED') return '<span class="pill pill-red">' + esc(s) + '</span>';
+    return '<span class="pill pill-gray">' + esc(s || 'NONE') + '</span>';
+  }
+
+  function networkPill(net) {
+    const n = String(net || '').toUpperCase();
+    if (n === 'MTN') return '<span class="pill pill-amber">MTN</span>';
+    if (n === 'TELECEL') return '<span class="pill pill-red">Telecel</span>';
+    if (n === 'AT') return '<span class="pill pill-blue">AT</span>';
+    return '<span class="pill pill-gray">' + esc(n) + '</span>';
+  }
+
+  function downloadCsv(filename, rows) {
+    const csv = rows.map(r => r.map(cell => '"' + String(cell ?? '').replace(/"/g, '""') + '"').join(',')).join('\\n');
+    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = filename;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
   }
 
   async function api(path, opts = {}) {
-    const token = localStorage.getItem(TOKEN_KEY);
     const headers = Object.assign({ 'Content-Type': 'application/json' }, opts.headers || {});
     if (token) headers['Authorization'] = 'Bearer ' + token;
     const res = await fetch('/api' + path, Object.assign({}, opts, { headers }));
     const data = await res.json().catch(() => ({}));
+    if (res.status === 401) {
+      logout();
+      throw new Error('Session expired. Please sign in again.');
+    }
     if (!res.ok) {
-      if (res.status === 401 || res.status === 403) {
-        localStorage.removeItem(TOKEN_KEY);
-      }
       throw new Error(data?.error?.message || 'Request failed (' + res.status + ')');
     }
     return data;
   }
 
+  function logout() {
+    token = '';
+    localStorage.removeItem(TOKEN_KEY);
+    $('appView').classList.add('hidden');
+    $('loginView').classList.remove('hidden');
+  }
+
   function switchTab(tab) {
-    activeTab = tab;
-    document.querySelectorAll('.tab-btn').forEach((b) => {
-      b.classList.toggle('active', b.dataset.tab === tab);
+    currentTab = tab;
+    document.querySelectorAll('[data-tab]').forEach((el) => {
+      el.classList.toggle('active', el.dataset.tab === tab);
     });
-    ['overview', 'users', 'settings', 'plans', 'transactions', 'ussd'].forEach((t) => {
-      $('tab-' + t).classList.toggle('hidden', t !== tab);
-    });
+    const meta = TAB_META[tab] || ['Admin', ''];
+    $('pageTitle').textContent = meta[0];
+    $('pageSub').textContent = meta[1];
     loadTab(tab);
   }
 
+  async function enterApp(user) {
+    $('loginView').classList.add('hidden');
+    $('appView').classList.remove('hidden');
+    $('adminBadge').textContent = user ? (user.fullName + ' • ' + user.email) : 'Signed in as Admin';
+    switchTab('overview');
+  }
+
+  $('loginForm').addEventListener('submit', async (e) => {
+    e.preventDefault();
+    $('loginError').classList.add('hidden');
+    try {
+      const data = await api('/admin/login', {
+        method: 'POST',
+        body: JSON.stringify({
+          email: $('loginEmail').value.trim(),
+          password: $('loginPassword').value,
+        }),
+      });
+      token = data.token;
+      localStorage.setItem(TOKEN_KEY, token);
+      enterApp(data.user);
+    } catch (err) {
+      $('loginError').textContent = err.message;
+      $('loginError').classList.remove('hidden');
+    }
+  });
+
+  $('logoutBtn').addEventListener('click', logout);
+  $('refreshBtn').addEventListener('click', () => loadTab(currentTab));
+  document.querySelectorAll('[data-tab]').forEach((btn) => {
+    btn.addEventListener('click', () => switchTab(btn.dataset.tab));
+  });
+
   async function loadTab(tab) {
+    const content = $('tabContent');
+    content.innerHTML = '<div class="card muted">Loading ' + esc(tab) + '...</div>';
     try {
       if (tab === 'overview') await renderOverview();
-      else if (tab === 'users') await renderUsers();
-      else if (tab === 'settings') await renderSettings();
-      else if (tab === 'plans') await renderPlans();
+      else if (tab === 'payments') await renderPayments();
       else if (tab === 'transactions') await renderTransactions();
-      else if (tab === 'ussd') await renderUssd();
+      else if (tab === 'users') await renderUsers();
+      else if (tab === 'plans') await renderPlansAndBundles();
+      else if (tab === 'flows') await renderFlows();
+      else if (tab === 'settings') await renderSettings();
     } catch (err) {
-      showToast(err.message);
+      content.innerHTML = '<div class="card err">' + esc(err.message) + '</div>';
     }
   }
 
   async function renderOverview() {
-    const { kpis, recentUsers, recentTransactions } = await api('/admin/overview');
-    $('tab-overview').innerHTML = \`
-      <div class="kpi-grid">
-        <div class="card"><div class="kpi-label">Total Agents</div><div class="kpi-val">\${kpis.totalAgents}</div></div>
-        <div class="card"><div class="kpi-label">Active Paid</div><div class="kpi-val">\${kpis.paidCount}</div></div>
-        <div class="card"><div class="kpi-label">Active Trials</div><div class="kpi-val">\${kpis.trialCount}</div></div>
-        <div class="card"><div class="kpi-label">Suspended</div><div class="kpi-val" style="color:var(--danger)">\${kpis.suspendedAgents}</div></div>
-        <div class="card"><div class="kpi-label">Successful Tx Volume</div><div class="kpi-val">\${fmtMoney(kpis.successfulTransactionVolumeGhs)}</div></div>
-        <div class="card"><div class="kpi-label">Subscription Revenue</div><div class="kpi-val">\${fmtMoney(kpis.subscriptionRevenueGhs)}</div></div>
-      </div>
-      <div class="grid-2">
-        <div class="card">
-          <h2>Recent Agents</h2>
-          <p class="card-sub">Latest registered mobile money agents</p>
-          <table>
-            <thead><tr><th>Agent</th><th>Account</th><th>Plan</th></tr></thead>
-            <tbody>
-              \${recentUsers.map(u => \`
-                <tr>
-                  <td><strong>\${esc(u.fullName)}</strong><br><small style="color:var(--muted)">\${esc(u.phone)} • \${esc(u.email)}</small></td>
-                  <td><span class="badge \${u.accountStatus === 'ACTIVE' ? '' : 'danger'}">\${esc(u.accountStatus)}</span></td>
-                  <td><span class="badge \${u.entitlement?.status === 'ACTIVE' ? '' : 'warn'}">\${esc(u.entitlement?.status || 'NONE')}</span></td>
-                </tr>
-              \`).join('') || '<tr><td colspan="3">No agents yet</td></tr>'}
-            </tbody>
-          </table>
+    const data = await api('/admin/overview');
+    const k = data.kpis;
+    const pb = data.paymentBreakdown || {
+      daily: { amountGhs: 0, count: 0 },
+      weekly: { amountGhs: 0, count: 0 },
+      monthly: { amountGhs: 0, count: 0 },
+      total: { amountGhs: k.subscriptionRevenueGhs, count: k.successfulPaymentsCount }
+    };
+
+    $('tabContent').innerHTML = \`
+      <div class="grid-4">
+        <div class="kpi-card">
+          <div class="kpi-label">Total Agents</div>
+          <div class="kpi-val num">\${k.totalAgents}</div>
+          <div class="kpi-sub">\${k.activeAgents} active • \${k.suspendedAgents} suspended</div>
         </div>
-        <div class="card">
-          <h2>Recent Transactions</h2>
-          <p class="card-sub">Latest synced terminal activity</p>
+        <div class="kpi-card">
+          <div class="kpi-label">Subscriptions</div>
+          <div class="kpi-val num">\${k.paidCount}</div>
+          <div class="kpi-sub">\${k.trialCount} on trial • \${k.expiredCount} expired</div>
+        </div>
+        <div class="kpi-card clickable" id="ovGoTx">
+          <div class="kpi-label">Agent Transactions</div>
+          <div class="kpi-val num">\${fmtMoney(k.successfulTransactionVolumeGhs)}</div>
+          <div class="kpi-sub">\${k.successfulTransactions} successful / \${k.totalTransactions} total</div>
+        </div>
+        <div class="kpi-card clickable" id="ovGoPay">
+          <div class="kpi-label">All-Time Paystack Revenue</div>
+          <div class="kpi-val num" style="color:var(--primary)">\${fmtMoney(pb.total.amountGhs)}</div>
+          <div class="kpi-sub">\${pb.total.count} paid subscriptions</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <h3 class="card-title">Subscription Revenue Breakdown (Click to inspect)</h3>
+          <button class="btn btn-outline btn-sm" id="ovViewPaymentsBtn">Open Payments Page</button>
+        </div>
+        <div class="grid-4" style="margin-bottom:0;">
+          <div class="kpi-card clickable" data-jump-pay="daily">
+            <div class="kpi-label">Today (Daily)</div>
+            <div class="kpi-val num">\${fmtMoney(pb.daily.amountGhs)}</div>
+            <div class="kpi-sub">\${pb.daily.count} payment(s)</div>
+          </div>
+          <div class="kpi-card clickable" data-jump-pay="weekly">
+            <div class="kpi-label">This Week (7d)</div>
+            <div class="kpi-val num">\${fmtMoney(pb.weekly.amountGhs)}</div>
+            <div class="kpi-sub">\${pb.weekly.count} payment(s)</div>
+          </div>
+          <div class="kpi-card clickable" data-jump-pay="monthly">
+            <div class="kpi-label">This Month</div>
+            <div class="kpi-val num">\${fmtMoney(pb.monthly.amountGhs)}</div>
+            <div class="kpi-sub">\${pb.monthly.count} payment(s)</div>
+          </div>
+          <div class="kpi-card clickable" data-jump-pay="all">
+            <div class="kpi-label">All-Time Total</div>
+            <div class="kpi-val num" style="color:var(--primary)">\${fmtMoney(pb.total.amountGhs)}</div>
+            <div class="kpi-sub">\${pb.total.count} payment(s)</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <h3 class="card-title">Recent Agents</h3>
+            <button class="btn btn-outline btn-sm" id="ovViewUsersBtn">All Agents</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Agent</th><th>Plan</th><th>Joined</th></tr></thead>
+              <tbody>
+                \${data.recentUsers.map(u => \`
+                  <tr>
+                    <td><strong>\${esc(u.fullName)}</strong><div class="muted">\${esc(u.phone)}</div></td>
+                    <td>\${statusPill(u.entitlement?.status)}</td>
+                    <td class="muted">\${fmtDate(u.createdAt)}</td>
+                  </tr>
+                \`).join('') || '<tr><td colspan="3" class="muted">No agents yet</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-bottom:0;">
+          <div class="card-header">
+            <h3 class="card-title">Recent Transactions</h3>
+            <button class="btn btn-outline btn-sm" id="ovViewTxBtn">All Transactions</button>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead><tr><th>Agent</th><th>Type</th><th>Amount</th><th>Status</th></tr></thead>
+              <tbody>
+                \${data.recentTransactions.map(t => \`
+                  <tr>
+                    <td><strong>\${esc(t.user?.fullName || 'Agent')}</strong><div class="muted">\${esc(t.recipientNumber)}</div></td>
+                    <td>\${networkPill(t.network)} <span class="muted">\${esc(t.transactionType)}</span></td>
+                    <td class="num"><strong>\${fmtMoney(t.amount)}</strong></td>
+                    <td>\${statusPill(t.status)}</td>
+                  </tr>
+                \`).join('') || '<tr><td colspan="4" class="muted">No transactions yet</td></tr>'}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    \`;
+
+    $('ovGoTx').onclick = () => switchTab('transactions');
+    $('ovViewTxBtn').onclick = () => switchTab('transactions');
+    $('ovGoPay').onclick = () => switchTab('payments');
+    $('ovViewPaymentsBtn').onclick = () => switchTab('payments');
+    $('ovViewUsersBtn').onclick = () => switchTab('users');
+    document.querySelectorAll('[data-jump-pay]').forEach((card) => {
+      card.onclick = () => {
+        paymentFilter.period = card.dataset.jumpPay;
+        switchTab('payments');
+      };
+    });
+  }
+
+  async function renderPayments() {
+    const qs = new URLSearchParams({ period: paymentFilter.period });
+    if (paymentFilter.status) qs.set('status', paymentFilter.status);
+    if (paymentFilter.from) qs.set('from', paymentFilter.from);
+    if (paymentFilter.to) qs.set('to', paymentFilter.to);
+    if (paymentFilter.q) qs.set('q', paymentFilter.q);
+
+    const data = await api('/admin/payments?' + qs.toString());
+    const s = data.summary || {
+      daily: { amountGhs: 0, count: 0 },
+      weekly: { amountGhs: 0, count: 0 },
+      monthly: { amountGhs: 0, count: 0 },
+      total: { amountGhs: 0, count: 0 },
+      filteredAmountGhs: 0,
+      filteredSuccessCount: 0
+    };
+    const payments = data.payments || [];
+
+    $('tabContent').innerHTML = \`
+      <div class="grid-4">
+        <div class="kpi-card clickable \${paymentFilter.period === 'daily' ? 'selected' : ''}" data-pay-period="daily">
+          <div class="kpi-label">Daily Revenue (Today)</div>
+          <div class="kpi-val num">\${fmtMoney(s.daily.amountGhs)}</div>
+          <div class="kpi-sub">\${s.daily.count} successful payment(s)</div>
+        </div>
+        <div class="kpi-card clickable \${paymentFilter.period === 'weekly' ? 'selected' : ''}" data-pay-period="weekly">
+          <div class="kpi-label">Weekly Revenue (7d)</div>
+          <div class="kpi-val num">\${fmtMoney(s.weekly.amountGhs)}</div>
+          <div class="kpi-sub">\${s.weekly.count} successful payment(s)</div>
+        </div>
+        <div class="kpi-card clickable \${paymentFilter.period === 'monthly' ? 'selected' : ''}" data-pay-period="monthly">
+          <div class="kpi-label">Monthly Revenue</div>
+          <div class="kpi-val num">\${fmtMoney(s.monthly.amountGhs)}</div>
+          <div class="kpi-sub">\${s.monthly.count} successful payment(s)</div>
+        </div>
+        <div class="kpi-card clickable \${paymentFilter.period === 'all' ? 'selected' : ''}" data-pay-period="all">
+          <div class="kpi-label">All-Time Revenue</div>
+          <div class="kpi-val num" style="color:var(--primary)">\${fmtMoney(s.total.amountGhs)}</div>
+          <div class="kpi-sub">\${s.total.count} total payment(s)</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Subscription Payments</h3>
+            <div class="muted">Filtered successful total: <strong class="num">\${fmtMoney(s.filteredAmountGhs)}</strong> (\${s.filteredSuccessCount} paid)</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="exportPayCsvBtn">Export CSV</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="period-pills">
+            <button class="period-pill \${paymentFilter.period === 'daily' ? 'active' : ''}" data-pay-period="daily">Today</button>
+            <button class="period-pill \${paymentFilter.period === 'weekly' ? 'active' : ''}" data-pay-period="weekly">This Week</button>
+            <button class="period-pill \${paymentFilter.period === 'monthly' ? 'active' : ''}" data-pay-period="monthly">This Month</button>
+            <button class="period-pill \${paymentFilter.period === 'all' ? 'active' : ''}" data-pay-period="all">All Time</button>
+            <button class="period-pill \${paymentFilter.period === 'custom' ? 'active' : ''}" data-pay-period="custom">Custom</button>
+          </div>
+          <input id="paySearchInput" class="grow" placeholder="Search agent, email, or Paystack ref..." value="\${esc(paymentFilter.q)}" />
+          <select id="payStatusSelect" class="w-auto">
+            <option value="">All Statuses</option>
+            <option value="SUCCESS" \${paymentFilter.status === 'SUCCESS' ? 'selected' : ''}>Success</option>
+            <option value="PENDING" \${paymentFilter.status === 'PENDING' ? 'selected' : ''}>Pending</option>
+            <option value="FAILED" \${paymentFilter.status === 'FAILED' ? 'selected' : ''}>Failed</option>
+          </select>
+          <button id="payFilterBtn" class="btn btn-sm">Apply</button>
+        </div>
+
+        <div id="payCustomDates" class="toolbar \${paymentFilter.period === 'custom' ? '' : 'hidden'}">
+          <label style="margin:0;">From</label>
+          <input id="payFromDate" type="date" class="w-auto" value="\${esc(paymentFilter.from)}" />
+          <label style="margin:0;">To</label>
+          <input id="payToDate" type="date" class="w-auto" value="\${esc(paymentFilter.to)}" />
+          <button id="payCustomApplyBtn" class="btn btn-sm">Apply Dates</button>
+        </div>
+
+        <div class="table-wrap">
           <table>
-            <thead><tr><th>Agent</th><th>Details</th><th>Status</th></tr></thead>
+            <thead>
+              <tr><th>Date</th><th>Agent</th><th>Plan</th><th>Reference</th><th>Channel</th><th>Amount</th><th>Status</th></tr>
+            </thead>
             <tbody>
-              \${recentTransactions.map(t => \`
+              \${payments.map(p => \`
                 <tr>
-                  <td>\${esc(t.user?.fullName || 'Agent')}</td>
-                  <td><strong>\${esc(t.network)} \${esc(t.transactionType)}</strong><br><small>\${fmtMoney(t.amount)} → \${esc(t.recipientNumber)}</small></td>
-                  <td><span class="badge \${t.status === 'SUCCESSFUL' ? '' : t.status === 'FAILED' ? 'danger' : 'warn'}">\${esc(t.status)}</span></td>
+                  <td class="muted">\${fmtDate(p.paidAt || p.createdAt)}</td>
+                  <td><strong>\${esc(p.user?.fullName || '—')}</strong><div class="muted">\${esc(p.user?.email || p.user?.phone || '')}</div></td>
+                  <td>\${esc(p.plan?.name || p.plan?.code || '—')}</td>
+                  <td class="muted num">\${esc(p.reference)}</td>
+                  <td>\${esc(p.channel || 'Paystack')}</td>
+                  <td class="num"><strong>\${esc(p.currency)} \${Number(p.amount).toFixed(2)}</strong></td>
+                  <td>\${statusPill(p.status)}</td>
                 </tr>
-              \`).join('') || '<tr><td colspan="3">No transactions yet</td></tr>'}
+              \`).join('') || '<tr><td colspan="7" class="muted">No payments match the selected filters.</td></tr>'}
             </tbody>
           </table>
         </div>
       </div>
     \`;
+
+    document.querySelectorAll('[data-pay-period]').forEach((el) => {
+      el.onclick = () => {
+        paymentFilter.period = el.dataset.payPeriod;
+        if (paymentFilter.period === 'custom' && !paymentFilter.from) {
+          const today = new Date().toISOString().slice(0, 10);
+          paymentFilter.from = today;
+          paymentFilter.to = today;
+        }
+        renderPayments();
+      };
+    });
+    const applyPayFilters = () => {
+      paymentFilter.q = $('paySearchInput').value.trim();
+      paymentFilter.status = $('payStatusSelect').value;
+      if (paymentFilter.period === 'custom') {
+        paymentFilter.from = $('payFromDate').value;
+        paymentFilter.to = $('payToDate').value;
+      }
+      renderPayments();
+    };
+    $('payFilterBtn').onclick = applyPayFilters;
+    $('payCustomApplyBtn').onclick = applyPayFilters;
+    $('exportPayCsvBtn').onclick = () => {
+      const rows = [['Date', 'Agent', 'Email', 'Plan', 'Reference', 'Channel', 'Currency', 'Amount', 'Status']];
+      payments.forEach(p => rows.push([
+        p.paidAt || p.createdAt, p.user?.fullName || '', p.user?.email || '', p.plan?.name || '',
+        p.reference, p.channel || 'Paystack', p.currency, Number(p.amount).toFixed(2), p.status
+      ]));
+      downloadCsv('easymomo-payments-' + paymentFilter.period + '.csv', rows);
+    };
+  }
+
+  async function renderTransactions() {
+    const qs = new URLSearchParams({ period: txFilter.period });
+    if (txFilter.network) qs.set('network', txFilter.network);
+    if (txFilter.type) qs.set('type', txFilter.type);
+    if (txFilter.status) qs.set('status', txFilter.status);
+    if (txFilter.from) qs.set('from', txFilter.from);
+    if (txFilter.to) qs.set('to', txFilter.to);
+    if (txFilter.q) qs.set('q', txFilter.q);
+
+    const data = await api('/admin/transactions?' + qs.toString());
+    const s = data.summary || {
+      totalCount: 0, successfulCount: 0, totalVolumeGhs: 0,
+      mtnVolumeGhs: 0, mtnCount: 0, telecelVolumeGhs: 0, telecelCount: 0, atVolumeGhs: 0, atCount: 0
+    };
+    const transactions = data.transactions || [];
+
+    $('tabContent').innerHTML = \`
+      <div class="grid-4">
+        <div class="kpi-card">
+          <div class="kpi-label">Successful Volume</div>
+          <div class="kpi-val num" style="color:var(--primary)">\${fmtMoney(s.totalVolumeGhs)}</div>
+          <div class="kpi-sub">\${s.successfulCount} successful / \${s.totalCount} total</div>
+        </div>
+        <div class="kpi-card clickable \${txFilter.network === 'MTN' ? 'selected' : ''}" data-tx-net="MTN">
+          <div class="kpi-label">MTN MoMo</div>
+          <div class="kpi-val num" style="color:#b45309">\${fmtMoney(s.mtnVolumeGhs)}</div>
+          <div class="kpi-sub">\${s.mtnCount} successful tx</div>
+        </div>
+        <div class="kpi-card clickable \${txFilter.network === 'TELECEL' ? 'selected' : ''}" data-tx-net="TELECEL">
+          <div class="kpi-label">Telecel Cash</div>
+          <div class="kpi-val num" style="color:var(--telecel)">\${fmtMoney(s.telecelVolumeGhs)}</div>
+          <div class="kpi-sub">\${s.telecelCount} successful tx</div>
+        </div>
+        <div class="kpi-card clickable \${txFilter.network === 'AT' ? 'selected' : ''}" data-tx-net="AT">
+          <div class="kpi-label">AT Money</div>
+          <div class="kpi-val num" style="color:var(--at)">\${fmtMoney(s.atVolumeGhs)}</div>
+          <div class="kpi-sub">\${s.atCount} successful tx</div>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header">
+          <div>
+            <h3 class="card-title">Agent Transactions</h3>
+            <div class="muted">Showing up to 200 most recent matching records</div>
+          </div>
+          <button class="btn btn-outline btn-sm" id="exportTxCsvBtn">Export CSV</button>
+        </div>
+
+        <div class="toolbar">
+          <div class="period-pills">
+            <button class="period-pill \${txFilter.period === 'daily' ? 'active' : ''}" data-tx-period="daily">Today</button>
+            <button class="period-pill \${txFilter.period === 'weekly' ? 'active' : ''}" data-tx-period="weekly">This Week</button>
+            <button class="period-pill \${txFilter.period === 'monthly' ? 'active' : ''}" data-tx-period="monthly">This Month</button>
+            <button class="period-pill \${txFilter.period === 'all' ? 'active' : ''}" data-tx-period="all">All Time</button>
+            <button class="period-pill \${txFilter.period === 'custom' ? 'active' : ''}" data-tx-period="custom">Custom</button>
+          </div>
+          <input id="txSearchInput" class="grow" placeholder="Search agent, recipient, or reference..." value="\${esc(txFilter.q)}" />
+          <select id="txNetSelect" class="w-auto">
+            <option value="">All Networks</option>
+            <option value="MTN" \${txFilter.network === 'MTN' ? 'selected' : ''}>MTN</option>
+            <option value="TELECEL" \${txFilter.network === 'TELECEL' ? 'selected' : ''}>Telecel</option>
+            <option value="AT" \${txFilter.network === 'AT' ? 'selected' : ''}>AT</option>
+          </select>
+          <select id="txTypeSelect" class="w-auto">
+            <option value="">All Types</option>
+            <option value="CASH_IN" \${txFilter.type === 'CASH_IN' ? 'selected' : ''}>Cash In</option>
+            <option value="CASH_OUT" \${txFilter.type === 'CASH_OUT' ? 'selected' : ''}>Cash Out</option>
+            <option value="DATA" \${txFilter.type === 'DATA' ? 'selected' : ''}>Data</option>
+            <option value="AIRTIME" \${txFilter.type === 'AIRTIME' ? 'selected' : ''}>Airtime</option>
+            <option value="EVD_AIRTIME" \${txFilter.type === 'EVD_AIRTIME' ? 'selected' : ''}>EVD Airtime</option>
+            <option value="EVD_BUNDLE" \${txFilter.type === 'EVD_BUNDLE' ? 'selected' : ''}>EVD Bundle</option>
+            <option value="GIG" \${txFilter.type === 'GIG' ? 'selected' : ''}>GIG</option>
+            <option value="MERCHANT_PAY" \${txFilter.type === 'MERCHANT_PAY' ? 'selected' : ''}>Merchant Pay</option>
+          </select>
+          <select id="txStatusSelect" class="w-auto">
+            <option value="">All Statuses</option>
+            <option value="SUCCESSFUL" \${txFilter.status === 'SUCCESSFUL' ? 'selected' : ''}>Successful</option>
+            <option value="FAILED" \${txFilter.status === 'FAILED' ? 'selected' : ''}>Failed</option>
+            <option value="UNKNOWN" \${txFilter.status === 'UNKNOWN' ? 'selected' : ''}>Pending / Unknown</option>
+            <option value="CANCELLED" \${txFilter.status === 'CANCELLED' ? 'selected' : ''}>Cancelled</option>
+          </select>
+          <button id="txFilterBtn" class="btn btn-sm">Apply</button>
+        </div>
+
+        <div id="txCustomDates" class="toolbar \${txFilter.period === 'custom' ? '' : 'hidden'}">
+          <label style="margin:0;">From</label>
+          <input id="txFromDate" type="date" class="w-auto" value="\${esc(txFilter.from)}" />
+          <label style="margin:0;">To</label>
+          <input id="txToDate" type="date" class="w-auto" value="\${esc(txFilter.to)}" />
+          <button id="txCustomApplyBtn" class="btn btn-sm">Apply Dates</button>
+        </div>
+
+        <div class="table-wrap">
+          <table>
+            <thead>
+              <tr><th>Date</th><th>Agent</th><th>Network</th><th>Type</th><th>Recipient</th><th>Reference</th><th>Amount</th><th>Status</th></tr>
+            </thead>
+            <tbody>
+              \${transactions.map(t => \`
+                <tr>
+                  <td class="muted">\${fmtDate(t.createdAt)}</td>
+                  <td><strong>\${esc(t.user?.fullName || 'Agent')}</strong><div class="muted">\${esc(t.user?.phone || '')}</div></td>
+                  <td>\${networkPill(t.network)}</td>
+                  <td>\${esc(t.transactionType)}</td>
+                  <td class="num">\${esc(t.recipientNumber)}</td>
+                  <td class="muted num">\${esc(t.providerReference || '—')}</td>
+                  <td class="num"><strong>\${fmtMoney(t.amount)}</strong></td>
+                  <td>\${statusPill(t.status)}</td>
+                </tr>
+              \`).join('') || '<tr><td colspan="8" class="muted">No transactions match the selected filters.</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    \`;
+
+    document.querySelectorAll('[data-tx-period]').forEach((el) => {
+      el.onclick = () => {
+        txFilter.period = el.dataset.txPeriod;
+        if (txFilter.period === 'custom' && !txFilter.from) {
+          const today = new Date().toISOString().slice(0, 10);
+          txFilter.from = today;
+          txFilter.to = today;
+        }
+        renderTransactions();
+      };
+    });
+    document.querySelectorAll('[data-tx-net]').forEach((el) => {
+      el.onclick = () => {
+        txFilter.network = txFilter.network === el.dataset.txNet ? '' : el.dataset.txNet;
+        renderTransactions();
+      };
+    });
+    const applyTxFilters = () => {
+      txFilter.q = $('txSearchInput').value.trim();
+      txFilter.network = $('txNetSelect').value;
+      txFilter.type = $('txTypeSelect').value;
+      txFilter.status = $('txStatusSelect').value;
+      if (txFilter.period === 'custom') {
+        txFilter.from = $('txFromDate').value;
+        txFilter.to = $('txToDate').value;
+      }
+      renderTransactions();
+    };
+    $('txFilterBtn').onclick = applyTxFilters;
+    $('txCustomApplyBtn').onclick = applyTxFilters;
+    $('exportTxCsvBtn').onclick = () => {
+      const rows = [['Date', 'Agent', 'Agent Phone', 'Network', 'Type', 'Recipient', 'Reference', 'Amount', 'Status']];
+      transactions.forEach(t => rows.push([
+        t.createdAt, t.user?.fullName || '', t.user?.phone || '', t.network,
+        t.transactionType, t.recipientNumber, t.providerReference || '', Number(t.amount).toFixed(2), t.status
+      ]));
+      downloadCsv('easymomo-transactions-' + txFilter.period + '.csv', rows);
+    };
   }
 
   async function renderUsers(q = '', status = '') {
-    const params = new URLSearchParams();
-    if (q) params.set('q', q);
-    if (status) params.set('status', status);
-    const { users } = await api('/admin/users?' + params.toString());
-    $('tab-users').innerHTML = \`
+    const qs = new URLSearchParams();
+    if (q) qs.set('q', q);
+    if (status) qs.set('status', status);
+    const { users } = await api('/admin/users?' + qs.toString());
+
+    $('tabContent').innerHTML = \`
       <div class="card">
-        <h2>Agents, Trials &amp; Access Control</h2>
-        <p class="card-sub">Search agents, suspend/activate accounts, extend free trials, or promote admins.</p>
-        <div class="row" style="margin-bottom:14px">
-          <input id="userSearchInput" value="\${esc(q)}" placeholder="Search by name, phone, or email..." style="max-width:320px" />
-          <select id="userStatusSelect" style="max-width:170px">
+        <div class="card-header"><h3 class="card-title">Registered Agents &amp; Entitlements</h3></div>
+        <div class="toolbar">
+          <input id="userSearchInput" class="grow" placeholder="Search name, email, or phone..." value="\${esc(q)}" />
+          <select id="userStatusSelect" class="w-auto">
             <option value="">All Statuses</option>
-            <option value="ACTIVE" \${status==='ACTIVE'?'selected':''}>ACTIVE</option>
-            <option value="SUSPENDED" \${status==='SUSPENDED'?'selected':''}>SUSPENDED</option>
+            <option value="ACTIVE" \${status === 'ACTIVE' ? 'selected' : ''}>Active</option>
+            <option value="SUSPENDED" \${status === 'SUSPENDED' ? 'selected' : ''}>Suspended</option>
           </select>
-          <button id="userFilterBtn" class="btn btn-sm" type="button">Filter</button>
+          <button id="userFilterBtn" class="btn btn-sm">Filter</button>
         </div>
-        <table>
-          <thead><tr><th>Agent</th><th>Role</th><th>Status</th><th>Entitlement</th><th>Activity</th><th>Actions</th></tr></thead>
-          <tbody>
-            \${users.map(u => \`
-              <tr>
-                <td><strong>\${esc(u.fullName)}</strong><br><small>\${esc(u.phone)} • \${esc(u.email)}</small></td>
-                <td><span class="badge \${u.role === 'ADMIN' ? 'warn' : 'neutral'}">\${esc(u.role)}</span></td>
-                <td><span class="badge \${u.accountStatus === 'ACTIVE' ? '' : 'danger'}">\${esc(u.accountStatus)}</span></td>
-                <td>\${esc(u.entitlement?.status || 'NONE')}<br><small>Trial ends: \${fmtDate(u.entitlement?.trialExpiresAt)}</small></td>
-                <td>\${u._count.transactions} tx • \${u._count.payments} pay</td>
-                <td class="row">
-                  <button class="btn btn-sm \${u.accountStatus === 'ACTIVE' ? 'btn-danger' : ''}" data-toggle-user="\${u.id}" data-next="\${u.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">
-                    \${u.accountStatus === 'ACTIVE' ? 'Suspend' : 'Activate'}
-                  </button>
-                  <button class="btn btn-sm btn-amber" data-extend-trial="\${u.id}">+7d Trial</button>
-                  <button class="btn btn-sm btn-outline" data-toggle-role="\${u.id}" data-next-role="\${u.role === 'ADMIN' ? 'AGENT' : 'ADMIN'}">
-                    \${u.role === 'ADMIN' ? 'Make Agent' : 'Make Admin'}
-                  </button>
-                </td>
-              </tr>
-            \`).join('') || '<tr><td colspan="6">No matching agents</td></tr>'}
-          </tbody>
-        </table>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Agent</th><th>Role</th><th>Account</th><th>Entitlement</th><th>Activity</th><th>Actions</th></tr></thead>
+            <tbody>
+              \${users.map(u => \`
+                <tr>
+                  <td><strong>\${esc(u.fullName)}</strong><div class="muted">\${esc(u.email)} • \${esc(u.phone)}</div></td>
+                  <td><span class="pill \${u.role === 'ADMIN' ? 'pill-amber' : 'pill-gray'}">\${esc(u.role)}</span></td>
+                  <td>\${statusPill(u.accountStatus)}</td>
+                  <td>\${statusPill(u.entitlement?.status)}<div class="muted">\${u.entitlement?.paidUntil ? 'Paid until ' + fmtDate(u.entitlement.paidUntil) : (u.entitlement?.trialExpiresAt ? 'Trial ends ' + fmtDate(u.entitlement.trialExpiresAt) : '')}</div></td>
+                  <td class="muted">\${u._count.transactions} tx • \${u._count.payments} pay</td>
+                  <td>
+                    <div style="display:flex; gap:6px; flex-wrap:wrap;">
+                      <button class="btn btn-outline btn-sm" data-extend-trial="\${u.id}">+7d Trial</button>
+                      <button class="btn btn-sm \${u.accountStatus === 'ACTIVE' ? 'btn-danger' : ''}" data-toggle-user="\${u.id}" data-next="\${u.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">\${u.accountStatus === 'ACTIVE' ? 'Suspend' : 'Activate'}</button>
+                      <button class="btn btn-outline btn-sm" data-toggle-role="\${u.id}" data-next-role="\${u.role === 'ADMIN' ? 'AGENT' : 'ADMIN'}">\${u.role === 'ADMIN' ? 'Make Agent' : 'Make Admin'}</button>
+                    </div>
+                  </td>
+                </tr>
+              \`).join('') || '<tr><td colspan="6" class="muted">No matching agents</td></tr>'}
+            </tbody>
+          </table>
+        </div>
       </div>
     \`;
 
@@ -464,317 +1052,192 @@ const ADMIN_JS = `(() => {
     });
   }
 
+  async function renderPlansAndBundles() {
+    const [{ plans }, { bundles }] = await Promise.all([api('/admin/plans'), api('/admin/bundles')]);
+    $('tabContent').innerHTML = \`
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Subscription Plans</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Code</th><th>Name</th><th>Interval</th><th>Days</th><th>Price (GHS)</th><th>Active</th><th>Save</th></tr></thead>
+            <tbody>
+              \${plans.map(p => \`
+                <tr>
+                  <td><strong>\${esc(p.code)}</strong></td>
+                  <td><input id="pname_\${p.id}" value="\${esc(p.name)}" /></td>
+                  <td>\${esc(p.billingInterval)}</td>
+                  <td><input id="pdays_\${p.id}" type="number" value="\${p.durationDays}" style="width:90px" /></td>
+                  <td><input id="pprice_\${p.id}" type="number" step="0.01" value="\${Number(p.price).toFixed(2)}" style="width:110px" /></td>
+                  <td><select id="pact_\${p.id}" style="width:90px"><option value="true" \${p.active ? 'selected' : ''}>Yes</option><option value="false" \${!p.active ? 'selected' : ''}>No</option></select></td>
+                  <td><button class="btn btn-sm" data-save-plan="\${p.id}" data-code="\${esc(p.code)}" data-interval="\${esc(p.billingInterval)}" data-currency="\${esc(p.currency)}">Save</button></td>
+                </tr>
+              \`).join('')}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">Data Bundles</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Network</th><th>Bundle</th><th>Allowance</th><th>Price</th><th>Status</th><th>Action</th></tr></thead>
+            <tbody>
+              \${bundles.map(b => \`
+                <tr>
+                  <td>\${networkPill(b.network)}</td>
+                  <td><strong>\${esc(b.name)}</strong></td>
+                  <td>\${esc(b.allowance)}</td>
+                  <td class="num">GHS \${Number(b.price).toFixed(2)}</td>
+                  <td>\${b.active ? statusPill('ACTIVE') : statusPill('SUSPENDED')}</td>
+                  <td><button class="btn btn-outline btn-sm" data-toggle-bundle="\${b.id}" data-next-active="\${!b.active}">\${b.active ? 'Disable' : 'Enable'}</button></td>
+                </tr>
+              \`).join('') || '<tr><td colspan="6" class="muted">No bundles configured</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    \`;
+
+    document.querySelectorAll('[data-save-plan]').forEach((btn) => {
+      btn.onclick = async () => {
+        const id = btn.dataset.savePlan;
+        await api('/admin/plans', {
+          method: 'POST',
+          body: JSON.stringify({
+            code: btn.dataset.code,
+            name: $('pname_' + id).value.trim(),
+            billingInterval: btn.dataset.interval,
+            currency: btn.dataset.currency,
+            durationDays: Number($('pdays_' + id).value),
+            price: Number($('pprice_' + id).value),
+            active: $('pact_' + id).value === 'true',
+          }),
+        });
+        showToast('Subscription plan saved');
+        renderPlansAndBundles();
+      };
+    });
+
+    document.querySelectorAll('[data-toggle-bundle]').forEach((btn) => {
+      btn.onclick = async () => {
+        await api('/admin/bundles/' + btn.dataset.toggleBundle, {
+          method: 'PATCH',
+          body: JSON.stringify({ active: btn.dataset.nextActive === 'true' }),
+        });
+        showToast('Updated bundle status');
+        renderPlansAndBundles();
+      };
+    });
+  }
+
+  async function renderFlows() {
+    const { flows } = await api('/admin/ussd-flows');
+    $('tabContent').innerHTML = \`
+      <div class="card">
+        <div class="card-header"><h3 class="card-title">USSD Flow Profiles</h3></div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Network</th><th>Type</th><th>Version</th><th>Entry Code</th><th>Verified</th><th>Enabled</th></tr></thead>
+            <tbody>
+              \${flows.map(f => \`
+                <tr>
+                  <td>\${networkPill(f.network)}</td>
+                  <td><strong>\${esc(f.transactionType)}</strong></td>
+                  <td class="num">v\${f.version}</td>
+                  <td><code>\${esc(f.configuration?.entryCode || f.configuration?.entry_code || '—')}</code></td>
+                  <td>\${f.verifiedWithSim ? statusPill('ACTIVE') : statusPill('PENDING')}</td>
+                  <td>\${f.enabled ? statusPill('ACTIVE') : statusPill('SUSPENDED')}</td>
+                </tr>
+              \`).join('') || '<tr><td colspan="6" class="muted">No USSD flows found in database</td></tr>'}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    \`;
+  }
+
   async function renderSettings() {
     const { settings } = await api('/admin/settings');
     const paystackKeys = settings.filter(s => s.key.startsWith('PAYSTACK_'));
     const platformKeys = settings.filter(s => !s.key.startsWith('PAYSTACK_'));
 
-    const renderField = (s) => \`
-      <div style="margin-bottom:14px">
-        <div class="row" style="justify-content:space-between">
-          <label for="set-\${s.key}" style="margin:0">\${esc(s.label)} <small style="font-weight:400">(\${esc(s.key)})</small></label>
-          <span class="badge \${s.isConfigured ? '' : 'warn'}">\${s.isConfigured ? 'Configured (' + esc(s.source) + ')' : 'Not set'}</span>
+    function renderGroup(title, items) {
+      return \`
+        <div class="card">
+          <div class="card-header"><h3 class="card-title">\${title}</h3></div>
+          \${items.map(item => \`
+            <div style="margin-bottom:14px;">
+              <label for="set_\${item.key}">\${esc(item.label)} <span class="muted">(\${esc(item.key)})</span></label>
+              <input id="set_\${item.key}" type="\${item.isSecret ? 'password' : 'text'}" data-setting-key="\${esc(item.key)}" data-is-secret="\${item.isSecret}" placeholder="\${item.isSecret && item.hasValue ? 'Configured (' + esc(item.maskedValue) + ') — leave blank to keep' : 'Enter value'}" value="\${item.isSecret ? '' : esc(item.value)}" />
+              <div class="muted" style="margin-top:4px;">\${esc(item.description)}</div>
+            </div>
+          \`).join('')}
         </div>
-        <p style="margin:4px 0 6px;font-size:12px;color:var(--muted)">\${esc(s.description)}</p>
-        <input id="set-\${s.key}" data-setting-key="\${s.key}" type="\${s.isSecret ? 'password' : 'text'}" value="\${esc(s.value)}" placeholder="\${s.isSecret ? 'Enter new secret key to update' : ''}" />
-      </div>
+      \`;
+    }
+
+    $('tabContent').innerHTML = \`
+      \${renderGroup('Paystack Configuration', paystackKeys)}
+      \${renderGroup('Platform &amp; Auth Settings', platformKeys)}
+      <button id="saveSettingsBtn" class="btn">Save All Settings</button>
     \`;
 
-    $('tab-settings').innerHTML = \`
-      <form id="settingsForm">
-        <div class="grid-2">
-          <div class="card">
-            <h2>Paystack Keys &amp; Checkout</h2>
-            <p class="card-sub">Changes take effect immediately for subscription checkout, verification, and webhook signatures.</p>
-            \${paystackKeys.map(renderField).join('')}
-          </div>
-          <div class="card">
-            <h2>Platform &amp; Trial Configuration</h2>
-            <p class="card-sub">Control free trial defaults, support contact info, and app version gates.</p>
-            \${platformKeys.map(renderField).join('')}
-          </div>
-        </div>
-        <button class="btn" type="submit">Save Paystack &amp; Platform Settings</button>
-      </form>
-    \`;
-
-    $('settingsForm').onsubmit = async (e) => {
-      e.preventDefault();
-      const payload = Array.from(document.querySelectorAll('[data-setting-key]')).map((el) => ({
-        key: el.dataset.settingKey,
-        value: el.value,
-      }));
+    $('saveSettingsBtn').onclick = async () => {
+      const payload = [];
+      document.querySelectorAll('[data-setting-key]').forEach((input) => {
+        const key = input.dataset.settingKey;
+        const isSecret = input.dataset.isSecret === 'true';
+        const val = input.value;
+        if (isSecret && !val.trim()) return;
+        payload.push({ key, value: val });
+      });
       await api('/admin/settings', { method: 'PUT', body: JSON.stringify({ settings: payload }) });
       showToast('Settings saved successfully');
       renderSettings();
     };
   }
 
-  async function renderPlans() {
-    const [{ plans }, { payments }] = await Promise.all([api('/admin/plans'), api('/admin/payments')]);
-    $('tab-plans').innerHTML = \`
-      <div class="grid-2">
-        <div class="card">
-          <h2>Subscription Plans</h2>
-          <p class="card-sub">Manage pricing tiers offered in the EasyMoMo app</p>
-          <table>
-            <thead><tr><th>Code</th><th>Name</th><th>Price</th><th>Interval</th><th>Status</th></tr></thead>
-            <tbody>
-              \${plans.map(p => \`
-                <tr data-edit-plan='\${esc(JSON.stringify({code:p.code,name:p.name,price:p.price,durationDays:p.durationDays,billingInterval:p.billingInterval,active:p.active}))}' style="cursor:pointer" title="Click to edit plan">
-                  <td><strong>\${esc(p.code)}</strong></td>
-                  <td>\${esc(p.name)}</td>
-                  <td>\${esc(p.currency)} \${Number(p.price).toFixed(2)}</td>
-                  <td>\${esc(p.billingInterval)} (\${p.durationDays}d)</td>
-                  <td><span class="badge \${p.active ? '' : 'neutral'}">\${p.active ? 'ACTIVE' : 'INACTIVE'}</span></td>
-                </tr>
-              \`).join('') || '<tr><td colspan="5">No plans yet</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-        <div class="card">
-          <h2>Create / Update Plan</h2>
-          <p class="card-sub">Enter an existing code to update, or a new code to create.</p>
-          <form id="planForm">
-            <label>Code</label><input id="planCode" required placeholder="MONTHLY_PRO" />
-            <label>Name</label><input id="planName" required placeholder="Monthly Agent Pro" />
-            <div class="row">
-              <div style="flex:1"><label>Price (GHS)</label><input id="planPrice" type="number" step="0.01" required placeholder="50" /></div>
-              <div style="flex:1"><label>Duration (Days)</label><input id="planDays" type="number" required value="30" /></div>
-            </div>
-            <div class="row">
-              <div style="flex:1">
-                <label>Interval</label>
-                <select id="planInterval">
-                  <option value="MONTHLY">MONTHLY</option>
-                  <option value="QUARTERLY">QUARTERLY</option>
-                  <option value="ANNUAL">ANNUAL</option>
-                </select>
-              </div>
-              <div style="flex:1">
-                <label>Active</label>
-                <select id="planActive"><option value="true">true</option><option value="false">false</option></select>
-              </div>
-            </div>
-            <div style="margin-top:14px"><button class="btn" type="submit">Save Plan</button></div>
-          </form>
-        </div>
-      </div>
-      <div class="card">
-        <h2>Paystack Payment History</h2>
-        <table>
-          <thead><tr><th>Reference</th><th>Agent</th><th>Plan</th><th>Amount</th><th>Status</th><th>Paid At</th></tr></thead>
-          <tbody>
-            \${payments.map(p => \`
-              <tr>
-                <td><code>\${esc(p.reference)}</code></td>
-                <td>\${esc(p.user?.fullName || '')}<br><small>\${esc(p.user?.email || '')}</small></td>
-                <td>\${esc(p.plan?.name || p.plan?.code || '—')}</td>
-                <td>\${esc(p.currency)} \${Number(p.amount).toFixed(2)}</td>
-                <td><span class="badge \${p.status === 'SUCCESS' ? '' : p.status === 'FAILED' ? 'danger' : 'warn'}">\${esc(p.status)}</span></td>
-                <td>\${fmtDate(p.paidAt || p.createdAt)}</td>
-              </tr>
-            \`).join('') || '<tr><td colspan="6">No payments recorded yet</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    \`;
-
-    document.querySelectorAll('[data-edit-plan]').forEach((row) => {
-      row.onclick = () => {
-        const p = JSON.parse(row.dataset.editPlan);
-        $('planCode').value = p.code;
-        $('planName').value = p.name;
-        $('planPrice').value = p.price;
-        $('planDays').value = p.durationDays;
-        $('planInterval').value = p.billingInterval;
-        $('planActive').value = String(p.active);
-        showToast('Loaded ' + p.code + ' into editor');
-      };
-    });
-
-    $('planForm').onsubmit = async (e) => {
-      e.preventDefault();
-      await api('/admin/plans', {
-        method: 'PUT',
-        body: JSON.stringify({
-          code: $('planCode').value.trim(),
-          name: $('planName').value.trim(),
-          price: Number($('planPrice').value),
-          currency: 'GHS',
-          billingInterval: $('planInterval').value,
-          durationDays: Number($('planDays').value),
-          active: $('planActive').value === 'true',
-        }),
-      });
-      showToast('Subscription plan saved');
-      renderPlans();
-    };
+  if (token) {
+    enterApp(null);
   }
+})();
+`;
 
-  async function renderTransactions(network = '', status = '') {
-    const params = new URLSearchParams();
-    if (network) params.set('network', network);
-    if (status) params.set('status', status);
-    const { transactions } = await api('/admin/transactions?' + params.toString());
-    $('tab-transactions').innerHTML = \`
-      <div class="card">
-        <h2>All Agent Transactions</h2>
-        <div class="row" style="margin-bottom:12px">
-          <select id="txNet" style="max-width:160px">
-            <option value="">All Networks</option>
-            <option value="MTN" \${network==='MTN'?'selected':''}>MTN</option>
-            <option value="TELECEL" \${network==='TELECEL'?'selected':''}>TELECEL</option>
-            <option value="AT" \${network==='AT'?'selected':''}>AT</option>
-          </select>
-          <select id="txStatus" style="max-width:180px">
-            <option value="">All Statuses</option>
-            <option value="SUCCESSFUL" \${status==='SUCCESSFUL'?'selected':''}>SUCCESSFUL</option>
-            <option value="FAILED" \${status==='FAILED'?'selected':''}>FAILED</option>
-            <option value="PENDING" \${status==='PENDING'?'selected':''}>PENDING</option>
-          </select>
-          <button id="txFilterBtn" class="btn btn-sm" type="button">Filter</button>
-        </div>
-        <table>
-          <thead><tr><th>Agent</th><th>Network / Type</th><th>Recipient</th><th>Amount</th><th>Status</th><th>Date</th></tr></thead>
-          <tbody>
-            \${transactions.map(t => \`
-              <tr>
-                <td>\${esc(t.user?.fullName || 'Agent')}<br><small>\${esc(t.user?.phone || '')}</small></td>
-                <td><strong>\${esc(t.network)}</strong> • \${esc(t.transactionType)}</td>
-                <td>\${esc(t.recipientNumber)}</td>
-                <td>\${fmtMoney(t.amount)}</td>
-                <td><span class="badge \${t.status === 'SUCCESSFUL' ? '' : t.status === 'FAILED' ? 'danger' : 'warn'}">\${esc(t.status)}</span></td>
-                <td>\${fmtDate(t.createdAt)}</td>
-              </tr>
-            \`).join('') || '<tr><td colspan="6">No transactions found</td></tr>'}
-          </tbody>
-        </table>
-      </div>
-    \`;
-    $('txFilterBtn').onclick = () => renderTransactions($('txNet').value, $('txStatus').value);
-  }
+const FAVICON_SVG = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <defs>
+    <linearGradient id="g" x1="0" y1="0" x2="1" y2="1">
+      <stop offset="0%" stop-color="#0b6e4f"/>
+      <stop offset="100%" stop-color="#10986d"/>
+    </linearGradient>
+  </defs>
+  <rect width="64" height="64" rx="16" fill="url(#g)"/>
+  <circle cx="50" cy="14" r="6" fill="#ffcc00"/>
+  <text x="32" y="42" text-anchor="middle" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,Roboto,sans-serif" font-size="26" font-weight="800" fill="#ffffff">EM</text>
+</svg>`;
 
-  async function renderUssd() {
-    const [{ flows }, { bundles }] = await Promise.all([api('/admin/ussd-flows'), api('/admin/bundles')]);
-    $('tab-ussd').innerHTML = \`
-      <div class="grid-2">
-        <div class="card">
-          <h2>Published USSD Flows</h2>
-          <table>
-            <thead><tr><th>Network</th><th>Type</th><th>Ver</th><th>Enabled</th></tr></thead>
-            <tbody>
-              \${flows.map(f => \`
-                <tr>
-                  <td><strong>\${esc(f.network)}</strong></td>
-                  <td>\${esc(f.transactionType)}</td>
-                  <td>v\${f.version}</td>
-                  <td><span class="badge \${f.enabled ? '' : 'neutral'}">\${f.enabled ? 'ENABLED' : 'DISABLED'}</span></td>
-                </tr>
-              \`).join('') || '<tr><td colspan="4">No remote USSD flows</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-        <div class="card">
-          <h2>Data Bundles</h2>
-          <table>
-            <thead><tr><th>Network</th><th>Bundle</th><th>Price</th><th>Status</th></tr></thead>
-            <tbody>
-              \${bundles.map(b => \`
-                <tr>
-                  <td><strong>\${esc(b.network)}</strong></td>
-                  <td>\${esc(b.name)} (\${esc(b.allowance)})</td>
-                  <td>\${fmtMoney(b.price)}</td>
-                  <td>
-                    <button class="btn btn-sm \${b.active ? 'btn-outline' : ''}" data-toggle-bundle="\${b.id}" data-active="\${!b.active}">
-                      \${b.active ? 'Disable' : 'Enable'}
-                    </button>
-                  </td>
-                </tr>
-              \`).join('') || '<tr><td colspan="4">No data bundles yet</td></tr>'}
-            </tbody>
-          </table>
-        </div>
-      </div>
-    \`;
-    document.querySelectorAll('[data-toggle-bundle]').forEach((btn) => {
-      btn.onclick = async () => {
-        await api('/admin/bundles/' + btn.dataset.toggleBundle, {
-          method: 'PATCH',
-          body: JSON.stringify({ active: btn.dataset.active === 'true' }),
-        });
-        showToast('Updated bundle status');
-        renderUssd();
-      };
-    });
-  }
+router.get('/favicon.svg', (_req, res) => {
+  res.setHeader('Content-Type', 'image/svg+xml');
+  res.setHeader('Cache-Control', 'public, max-age=86400');
+  res.status(200).send(FAVICON_SVG);
+});
 
-  function showApp(user) {
-    $('loginView').classList.add('hidden');
-    $('appView').classList.remove('hidden');
-    $('adminIdentity').textContent = (user?.fullName || 'Admin') + ' • ' + (user?.email || '');
-    switchTab(activeTab);
-  }
-
-  function showLogin(errMsg = '') {
-    $('appView').classList.add('hidden');
-    $('loginView').classList.remove('hidden');
-    if (errMsg) {
-      $('loginError').textContent = errMsg;
-      $('loginError').classList.remove('hidden');
-    } else {
-      $('loginError').classList.add('hidden');
-    }
-  }
-
-  $('loginForm').onsubmit = async (e) => {
-    e.preventDefault();
-    try {
-      const data = await api('/admin/login', {
-        method: 'POST',
-        body: JSON.stringify({
-          email: $('loginEmail').value.trim(),
-          password: $('loginPassword').value,
-        }),
-      });
-      if (data.user?.role !== 'ADMIN') {
-        showLogin('This account does not have ADMIN privileges.');
-        return;
-      }
-      localStorage.setItem(TOKEN_KEY, data.token);
-      localStorage.setItem(USER_KEY, JSON.stringify(data.user));
-      showApp(data.user);
-    } catch (err) {
-      showLogin(err.message);
-    }
-  };
-
-  $('logoutBtn').onclick = () => {
-    localStorage.removeItem(TOKEN_KEY);
-    localStorage.removeItem(USER_KEY);
-    showLogin();
-  };
-  $('refreshBtn').onclick = () => loadTab(activeTab);
-  document.querySelectorAll('.tab-btn').forEach((btn) => {
-    btn.onclick = () => switchTab(btn.dataset.tab);
-  });
-
-  const savedToken = localStorage.getItem(TOKEN_KEY);
-  const savedUser = JSON.parse(localStorage.getItem(USER_KEY) || 'null');
-  if (savedToken && savedUser?.role === 'ADMIN') showApp(savedUser);
-  else showLogin();
-})();`;
+router.get('/favicon.ico', (_req, res) => {
+  res.redirect(302, '/favicon.svg');
+});
 
 router.get('/', (_req, res) => {
-  res.redirect('/admin');
+  res.setHeader('Content-Type', 'text/html; charset=utf-8');
+  res.status(200).send(ADMIN_HTML);
 });
 
 router.get('/admin', (_req, res) => {
-  res.type('html').send(ADMIN_HTML);
+  res.redirect('/');
 });
 
-router.get('/admin/app.js', (_req, res) => {
-  res.type('application/javascript').send(ADMIN_JS);
+router.get('/admin.js', (_req, res) => {
+  res.setHeader('Content-Type', 'application/javascript; charset=utf-8');
+  res.status(200).send(ADMIN_JS);
 });
 
 export default router;

@@ -36,6 +36,18 @@ interface TransactionDao {
     )
     suspend fun findRecentUnconfirmedCandidates(network: String, sinceMs: Long): List<TransactionEntity>
 
+    @Query(
+        """
+        SELECT * FROM transactions
+        WHERE network = :network
+          AND createdAt >= :sinceMs
+          AND processingMethod != 'SMS_NOTIFICATION'
+          AND (providerReference IS NULL OR providerReference = '')
+        ORDER BY createdAt DESC
+        """
+    )
+    suspend fun findRecentUssdCandidatesWithoutRef(network: String, sinceMs: Long): List<TransactionEntity>
+
     @Query("SELECT * FROM transactions ORDER BY createdAt DESC")
     fun observeAllTransactions(): Flow<List<TransactionEntity>>
 

@@ -1,7 +1,7 @@
 import { Router } from 'express';
 import bcrypt from 'bcryptjs';
 import jwt from 'jsonwebtoken';
-import { AccountStatus, BillingInterval, NetworkType, UserRole } from '@prisma/client';
+import { AccountStatus, BillingInterval, NetworkType, Prisma, TransactionStatus, TransactionType, UserRole } from '@prisma/client';
 import { z } from 'zod';
 import { env } from '../config/env';
 import { prisma } from '../config/prisma';
@@ -204,6 +204,92 @@ router.put('/plans', validate(upsertPlanSchema), async (req, res, next) => {
   }
 });
 
+function resolveDateBounds(
+  period: string,
+  fromRaw?: string,
+  toRaw?: string,
+): { gte?: Date; lte?: Date } | null {
+  const now = new Date();
+  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 0, 0, 0, 0);
+  const endOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate(), 23, 59, 59, 999);
+
+  if (period === 'daily') {
+    return { gte: startOfToday, lte: endOfToday };
+  }
+  if (period === 'weekly') {
+    const start = new Date(startOfToday);
+    start.setDate(start.getDate() - 6);
+    return { gte: start, lte: endOfToday };
+  }
+  if (period === 'monthly') {
+    const start = new Date(now.getFullYear(), now.getMonth(), 1, 0, 0, 0, 0);
+    return { gte: start, lte: endOfToday };
+  }
+  if (period === 'custom' && (fromRaw || toRaw)) {
+    const bounds: { gte?: Date; lte?: Date } = {};
+    if (fromRaw) {
+      const d = new Date(fromRaw);
+      if (!Number.isNaN(d.getTime())) {
+        bounds.gte = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 0, 0, 0, 0);
+      }
+    }
+    if (toRaw) {
+      const d = new Date(toRaw);
+      if (!Number.isNaN(d.getTime())) {
+        bounds.lte = new Date(d.getFullYear(), d.getMonth(), d.getDate(), 23, 59, 59, 999);
+      }
+    } else if (bounds.gte) {
+      bounds.lte = new Date(
+        bounds.gte.getFullYear(),
+        bounds.gte.getMonth(),
+        bounds.gte.getDate(),
+        23,
+        59,
+        59,
+        999,
+      );
+    }
+    return bounds.gte || bounds.lte ? bounds : null;
+  }
+  return null;
+}
+
+async function getPaymentBreakdown() {
+  const dailyBounds = resolveDateBounds('daily')!;
+  const weeklyBounds = resolveDateBounds('weekly')!;
+  const monthlyBounds = resolveDateBounds('monthly')!;
+
+  const [dailyAgg, weeklyAgg, monthlyAgg, totalAgg] = await Promise.all([
+    prisma.payment.aggregate({
+      where: { status: 'SUCCESS', createdAt: dailyBounds },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    prisma.payment.aggregate({
+      where: { status: 'SUCCESS', createdAt: weeklyBounds },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    prisma.payment.aggregate({
+      where: { status: 'SUCCESS', createdAt: monthlyBounds },
+      _sum: { amount: true },
+      _count: true,
+    }),
+    prisma.payment.aggregate({
+      where: { status: 'SUCCESS' },
+      _sum: { amount: true },
+      _count: true,
+    }),
+  ]);
+
+  return {
+    daily: { amountGhs: Number(dailyAgg._sum.amount ?? 0), count: dailyAgg._count },
+    weekly: { amountGhs: Number(weeklyAgg._sum.amount ?? 0), count: weeklyAgg._count },
+    monthly: { amountGhs: Number(monthlyAgg._sum.amount ?? 0), count: monthlyAgg._count },
+    total: { amountGhs: Number(totalAgg._sum.amount ?? 0), count: totalAgg._count },
+  };
+}
+
 // --- Feature-rich Admin Panel APIs ---
 
 router.get('/overview', async (_req, res, next) => {
@@ -217,7 +303,7 @@ router.get('/overview', async (_req, res, next) => {
       expiredCount,
       totalTransactions,
       successfulTxAgg,
-      successfulPaymentsAgg,
+      paymentBreakdown,
       recentUsers,
       recentTransactions,
     ] = await Promise.all([
@@ -233,11 +319,7 @@ router.get('/overview', async (_req, res, next) => {
         _sum: { amount: true },
         _count: true,
       }),
-      prisma.payment.aggregate({
-        where: { status: 'SUCCESS' },
-        _sum: { amount: true },
-        _count: true,
-      }),
+      getPaymentBreakdown(),
       prisma.user.findMany({
         orderBy: { createdAt: 'desc' },
         take: 6,
@@ -274,9 +356,10 @@ router.get('/overview', async (_req, res, next) => {
         totalTransactions,
         successfulTransactions: successfulTxAgg._count,
         successfulTransactionVolumeGhs: Number(successfulTxAgg._sum.amount ?? 0),
-        successfulPaymentsCount: successfulPaymentsAgg._count,
-        subscriptionRevenueGhs: Number(successfulPaymentsAgg._sum.amount ?? 0),
+        successfulPaymentsCount: paymentBreakdown.total.count,
+        subscriptionRevenueGhs: paymentBreakdown.total.amountGhs,
       },
+      paymentBreakdown,
       recentUsers,
       recentTransactions,
     });
@@ -344,36 +427,116 @@ router.patch('/users/:id/role', validate(userRoleSchema), async (req, res, next)
 router.get('/transactions', async (req, res, next) => {
   try {
     const network = String(req.query.network ?? '').trim();
+    const type = String(req.query.type ?? '').trim();
     const status = String(req.query.status ?? '').trim();
-    const where: Record<string, unknown> = {};
-    if (network) where.network = network;
-    if (status) where.status = status;
+    const period = String(req.query.period ?? 'all').trim();
+    const from = String(req.query.from ?? '').trim();
+    const to = String(req.query.to ?? '').trim();
+    const q = String(req.query.q ?? '').trim();
 
-    const transactions = await prisma.transaction.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-      include: {
-        user: { select: { fullName: true, email: true, phone: true } },
+    const where: Prisma.TransactionWhereInput = {};
+    if (network) where.network = network as NetworkType;
+    if (type) where.transactionType = type as TransactionType;
+    if (status) where.status = status as TransactionStatus;
+
+    const dateBounds = resolveDateBounds(period, from, to);
+    if (dateBounds) where.createdAt = dateBounds;
+
+    if (q) {
+      where.OR = [
+        { recipientNumber: { contains: q, mode: 'insensitive' } },
+        { providerReference: { contains: q, mode: 'insensitive' } },
+        { user: { fullName: { contains: q, mode: 'insensitive' } } },
+        { user: { phone: { contains: q, mode: 'insensitive' } } },
+      ];
+    }
+
+    const successfulWhere: Prisma.TransactionWhereInput = {
+      ...where,
+      status: TransactionStatus.SUCCESSFUL,
+    };
+    const [transactions, totalCount, successfulAgg, mtnAgg, telecelAgg, atAgg] = await Promise.all([
+      prisma.transaction.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        include: {
+          user: { select: { fullName: true, email: true, phone: true } },
+        },
+      }),
+      prisma.transaction.count({ where }),
+      prisma.transaction.aggregate({ where: successfulWhere, _sum: { amount: true }, _count: true }),
+      prisma.transaction.aggregate({ where: { ...successfulWhere, network: NetworkType.MTN }, _sum: { amount: true }, _count: true }),
+      prisma.transaction.aggregate({ where: { ...successfulWhere, network: NetworkType.TELECEL }, _sum: { amount: true }, _count: true }),
+      prisma.transaction.aggregate({ where: { ...successfulWhere, network: NetworkType.AT }, _sum: { amount: true }, _count: true }),
+    ]);
+
+    res.status(200).json({
+      summary: {
+        totalCount,
+        successfulCount: successfulAgg._count,
+        totalVolumeGhs: Number(successfulAgg._sum?.amount ?? 0),
+        mtnVolumeGhs: Number(mtnAgg._sum?.amount ?? 0),
+        mtnCount: mtnAgg._count,
+        telecelVolumeGhs: Number(telecelAgg._sum?.amount ?? 0),
+        telecelCount: telecelAgg._count,
+        atVolumeGhs: Number(atAgg._sum?.amount ?? 0),
+        atCount: atAgg._count,
       },
+      transactions,
     });
-    res.status(200).json({ transactions });
   } catch (err) {
     next(err);
   }
 });
 
-router.get('/payments', async (_req, res, next) => {
+router.get('/payments', async (req, res, next) => {
   try {
-    const payments = await prisma.payment.findMany({
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-      include: {
-        user: { select: { fullName: true, email: true, phone: true } },
-        plan: { select: { code: true, name: true } },
+    const period = String(req.query.period ?? 'all').trim();
+    const status = String(req.query.status ?? '').trim();
+    const from = String(req.query.from ?? '').trim();
+    const to = String(req.query.to ?? '').trim();
+    const q = String(req.query.q ?? '').trim();
+
+    const where: Record<string, unknown> = {};
+    if (status) where.status = status;
+    const dateBounds = resolveDateBounds(period, from, to);
+    if (dateBounds) where.createdAt = dateBounds;
+    if (q) {
+      where.OR = [
+        { reference: { contains: q, mode: 'insensitive' } },
+        { user: { fullName: { contains: q, mode: 'insensitive' } } },
+        { user: { email: { contains: q, mode: 'insensitive' } } },
+        { user: { phone: { contains: q, mode: 'insensitive' } } },
+      ];
+    }
+
+    const [breakdown, filteredSuccessAgg, payments] = await Promise.all([
+      getPaymentBreakdown(),
+      prisma.payment.aggregate({
+        where: { ...where, status: 'SUCCESS' },
+        _sum: { amount: true },
+        _count: true,
+      }),
+      prisma.payment.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        take: 200,
+        include: {
+          user: { select: { fullName: true, email: true, phone: true } },
+          plan: { select: { code: true, name: true } },
+        },
+      }),
+    ]);
+
+    res.status(200).json({
+      summary: {
+        ...breakdown,
+        filteredAmountGhs: Number(filteredSuccessAgg._sum.amount ?? 0),
+        filteredSuccessCount: filteredSuccessAgg._count,
       },
+      payments,
     });
-    res.status(200).json({ payments });
   } catch (err) {
     next(err);
   }

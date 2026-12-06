@@ -215,6 +215,7 @@ fun DashboardScreen(
                 terminalViewModel.refreshDeviceStatus()
                 terminalViewModel.refreshSubscriptionStatus()
                 terminalViewModel.triggerAutoCustomerSyncIfNeeded()
+                terminalViewModel.onAppResumedForRepeat()
                 if (permissionHelper.isNotificationListenerEnabled()) {
                     showSmsCapturePrompt = false
                 }
@@ -1596,6 +1597,8 @@ private fun DashboardActionGrid(
         label = "CUSTOM USSD",
         icon = Icons.Outlined.Dialpad,
         onClick = onOpenCustomUssd,
+        containerColor = Color(0xFFFFCC00),
+        contentColor = Color(0xFF1A1A1A),
         modifier = Modifier.fillMaxWidth()
     )
 
@@ -2483,12 +2486,22 @@ private fun CustomUssdPickerDialog(
                             activeGroupTitle = "Telecel Agent"
                             activeGroupFlows = PresetUssdFlows.TELECEL_AGENT_FLOWS
                         },
+                        Triple("TEL BUS WITHDRAW", Icons.Outlined.AccountBalanceWallet, EmeraldPrimary) to {
+                            onOpenBusWithdrawal()
+                        },
+                        Triple("TOPUP TEL EVD", Icons.Outlined.AccountBalanceWallet, Color(0xFFD32F2F)) to {
+                            onRunPresetFlow(PresetUssdFlows.TOPUP_TEL_EVD, chosenSimId, repeatCount)
+                        },
                         Triple("ONE4ALL", Icons.Outlined.PhoneAndroid, EmeraldPrimary) to {
                             activeGroupTitle = "One4All"
                             activeGroupFlows = PresetUssdFlows.ONE4ALL_FLOWS
                         },
                         Triple("EVD BALANCE", Icons.Outlined.AccountBalanceWallet, EmeraldPrimary) to {
-                            onRunPresetFlow(PresetUssdFlows.EVD_BALANCE, chosenSimId, repeatCount)
+                            activeGroupTitle = "EVD Balance (MTN / Telecel)"
+                            activeGroupFlows = listOf(
+                                PresetUssdFlows.EVD_BALANCE,
+                                PresetUssdFlows.TELECEL_EVD_BALANCE
+                            )
                         },
                         Triple("EVD COMMISSION", Icons.Outlined.Payments, AmberAccent) to {
                             onRunPresetFlow(PresetUssdFlows.EVD_COMMISSION, chosenSimId, repeatCount)
@@ -2496,8 +2509,14 @@ private fun CustomUssdPickerDialog(
                         Triple("MOMO STATEMENT", Icons.AutoMirrored.Outlined.ReceiptLong, EmeraldPrimary) to {
                             onRunPresetFlow(PresetUssdFlows.MOMO_STATEMENT, chosenSimId, repeatCount)
                         },
-                        Triple("BUS WITHDRAW", Icons.Outlined.AccountBalanceWallet, EmeraldPrimary) to {
-                            onOpenBusWithdrawal()
+                        Triple("AIRTIME BUNDLE", Icons.Outlined.PhoneAndroid, EmeraldPrimary) to {
+                            onRunPresetFlow(PresetUssdFlows.AIRTIME_BUNDLE, chosenSimId, repeatCount)
+                        },
+                        Triple("MIDNIGHT BUNDLE", Icons.Outlined.PhoneAndroid, EmeraldPrimary) to {
+                            onRunPresetFlow(PresetUssdFlows.MIDNIGHT_BUNDLE, chosenSimId, repeatCount)
+                        },
+                        Triple("MARSHUP", Icons.Outlined.PhoneAndroid, AmberAccent) to {
+                            onRunPresetFlow(PresetUssdFlows.MARSHUP, chosenSimId, repeatCount)
                         }
                     )
 

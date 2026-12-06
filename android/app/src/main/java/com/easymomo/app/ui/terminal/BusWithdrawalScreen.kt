@@ -129,7 +129,7 @@ fun BusWithdrawalScreen(
             TopAppBar(
                 title = {
                     Text(
-                        text = "Bus Withdrawal",
+                        text = "Tel Bus Withdrawal",
                         fontWeight = FontWeight.SemiBold,
                         color = Color.White
                     )

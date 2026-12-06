@@ -369,36 +369,7 @@ class TerminalViewModel(
                         repeatCoordinator.cancelCountdown()
                     }
                     UssdPromptObserver.UssdWindowEvent.CLOSED -> {
-                        val batch = repeatCoordinator.state.value
-                        if (batch != null &&
-                            batch.awaitingDialogClose &&
-                            !batch.pausedOnError &&
-                            batch.hasMoreRuns
-                        ) {
-                            repeatCountdownJob?.cancel()
-                            repeatCountdownJob = viewModelScope.launch {
-                                for (sec in CustomUssdRepeatCoordinator.NEXT_RUN_DELAY_SECONDS downTo 1) {
-                                    val cur = repeatCoordinator.state.value
-                                    if (cur == null ||
-                                        !cur.awaitingDialogClose ||
-                                        cur.pausedOnError ||
-                                        !cur.hasMoreRuns
-                                    ) {
-                                        return@launch
-                                    }
-                                    repeatCoordinator.setCountdown(sec)
-                                    delay(1000L)
-                                }
-                                val latest = repeatCoordinator.state.value
-                                if (latest != null &&
-                                    latest.awaitingDialogClose &&
-                                    !latest.pausedOnError &&
-                                    latest.hasMoreRuns
-                                ) {
-                                    triggerNextCustomUssdRepeatRun()
-                                }
-                            }
-                        }
+                        startRepeatCountdownIfEligible()
                     }
                 }
             }
@@ -448,6 +419,9 @@ class TerminalViewModel(
                                 }
                                 else -> {
                                     repeatCoordinator.markRunAwaitingClose()
+                                    if (!UssdPromptObserver.isUssdWindowOpen.value) {
+                                        startRepeatCountdownIfEligible()
+                                    }
                                 }
                             }
                         }
@@ -1548,6 +1522,40 @@ class TerminalViewModel(
         timeoutJob = viewModelScope.launch {
             delay(profile.timeoutSeconds * 1000L)
             flowController.onTimeout()
+        }
+    }
+
+    fun onAppResumedForRepeat() {
+        if (!UssdPromptObserver.isUssdWindowOpen.value) {
+            startRepeatCountdownIfEligible()
+        }
+    }
+
+    private fun startRepeatCountdownIfEligible() {
+        val batch = repeatCoordinator.state.value ?: return
+        if (!batch.awaitingDialogClose || batch.pausedOnError || !batch.hasMoreRuns) return
+        if (repeatCountdownJob?.isActive == true) return
+        repeatCountdownJob = viewModelScope.launch {
+            for (sec in CustomUssdRepeatCoordinator.NEXT_RUN_DELAY_SECONDS downTo 1) {
+                val cur = repeatCoordinator.state.value
+                if (cur == null ||
+                    !cur.awaitingDialogClose ||
+                    cur.pausedOnError ||
+                    !cur.hasMoreRuns
+                ) {
+                    return@launch
+                }
+                repeatCoordinator.setCountdown(sec)
+                delay(1000L)
+            }
+            val latest = repeatCoordinator.state.value
+            if (latest != null &&
+                latest.awaitingDialogClose &&
+                !latest.pausedOnError &&
+                latest.hasMoreRuns
+            ) {
+                triggerNextCustomUssdRepeatRun()
+            }
         }
     }
 

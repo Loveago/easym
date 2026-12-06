@@ -310,11 +310,21 @@ class TransactionRepository(
         }
 
         val now = System.currentTimeMillis()
-        val recentCandidates = transactionDao.findRecentUnconfirmedCandidates(
+        val unconfirmed = transactionDao.findRecentUnconfirmedCandidates(
             network = parsed.network.code,
             sinceMs = now - 20 * 60_000L
         )
-        val matchingAmount = recentCandidates.filter { kotlin.math.abs(it.amount - parsed.amount) < 0.01 }
+        val recentUssdWithoutRef = transactionDao.findRecentUssdCandidatesWithoutRef(
+            network = parsed.network.code,
+            sinceMs = now - 10 * 60_000L
+        )
+        val recentCandidates = (unconfirmed + recentUssdWithoutRef).distinctBy { it.localId }
+        val matchingAmount = recentCandidates.filter {
+            kotlin.math.abs(it.amount - parsed.amount) < 0.01 &&
+                it.transactionType == parsed.transactionType.code
+        }.ifEmpty {
+            recentCandidates.filter { kotlin.math.abs(it.amount - parsed.amount) < 0.01 }
+        }
         val matched = if (parsed.phoneNumber.isNotBlank()) {
             matchingAmount.firstOrNull { it.recipientNumber == parsed.phoneNumber }
                 ?: matchingAmount.firstOrNull()
@@ -322,13 +332,42 @@ class TransactionRepository(
             matchingAmount.firstOrNull()
         }
 
+        val enrichedResponse = buildString {
+            if (parsed.customerName.isNotBlank()) {
+                append("Name: ").append(parsed.customerName).append('\n')
+            }
+            append(parsed.rawText)
+        }
+
         if (matched != null) {
+            if (matched.status == TransactionStatus.SUCCESSFUL.code) {
+                val updated = matched.copy(
+                    providerReference = parsed.providerReference.ifBlank { matched.providerReference },
+                    confirmationSource = "SMS_NOTIFICATION",
+                    providerResponse = enrichedResponse,
+                    updatedAt = now
+                )
+                transactionDao.updateTransaction(updated)
+                transactionDao.insertEvent(
+                    TransactionEventEntity(
+                        id = UUID.randomUUID().toString(),
+                        transactionLocalId = matched.localId,
+                        eventType = "SMS_ENRICHED",
+                        previousStatus = matched.status,
+                        newStatus = matched.status,
+                        details = "Merged MoMo SMS reference/name into USSD transaction",
+                        createdAt = now
+                    )
+                )
+                enqueueForSync(updated)
+                return updated
+            }
             return transitionStatusSafely(
                 localId = matched.localId,
                 newStatus = TransactionStatus.SUCCESSFUL,
                 providerReference = parsed.providerReference.ifBlank { null },
                 confirmationSource = "SMS_NOTIFICATION",
-                providerResponse = parsed.rawText,
+                providerResponse = enrichedResponse,
                 details = "Auto-confirmed via live MoMo SMS notification",
                 isExplicitAgentVerification = true
             )

@@ -415,8 +415,9 @@ const ADMIN_JS = `(function() {
   let token = localStorage.getItem(TOKEN_KEY) || '';
   let currentTab = 'overview';
 
-  const paymentFilter = { period: 'daily', status: '', from: '', to: '', q: '' };
-  const txFilter = { period: 'daily', network: '', type: '', status: '', from: '', to: '', q: '' };
+  const paymentFilter = { period: 'daily', status: '', from: '', to: '', q: '', page: 1 };
+  const txFilter = { period: 'daily', network: '', type: '', status: '', from: '', to: '', q: '', page: 1 };
+  const userFilter = { q: '', status: '', page: 1 };
 
   const TAB_META = {
     overview: ['Overview', 'Platform KPIs, revenue summary, and live activity'],
@@ -480,6 +481,29 @@ const ADMIN_JS = `(function() {
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
+  }
+
+  function renderPagination(pg, prefix) {
+    if (!pg || pg.total === 0) return '';
+    const start = (pg.page - 1) * pg.limit + 1;
+    const end = Math.min(pg.total, pg.page * pg.limit);
+    return \`
+      <div style="display:flex; align-items:center; justify-content:space-between; gap:12px; margin-top:14px; flex-wrap:wrap;">
+        <div class="muted">Showing \${start}–\${end} of \${pg.total} • Page \${pg.page} of \${pg.totalPages}</div>
+        <div style="display:flex; gap:8px;">
+          <button class="btn btn-outline btn-sm" id="\${prefix}PrevPage" \${pg.page <= 1 ? 'disabled' : ''}>Previous</button>
+          <button class="btn btn-outline btn-sm" id="\${prefix}NextPage" \${pg.page >= pg.totalPages ? 'disabled' : ''}>Next</button>
+        </div>
+      </div>
+    \`;
+  }
+
+  function bindPagination(pg, prefix, filterObj, renderFn) {
+    if (!pg) return;
+    const prev = $(prefix + 'PrevPage');
+    const next = $(prefix + 'NextPage');
+    if (prev) prev.onclick = () => { if (pg.page > 1) { filterObj.page = pg.page - 1; renderFn(); } };
+    if (next) next.onclick = () => { if (pg.page < pg.totalPages) { filterObj.page = pg.page + 1; renderFn(); } };
   }
 
   async function api(path, opts = {}) {
@@ -687,7 +711,7 @@ const ADMIN_JS = `(function() {
   }
 
   async function renderPayments() {
-    const qs = new URLSearchParams({ period: paymentFilter.period });
+    const qs = new URLSearchParams({ period: paymentFilter.period, page: String(paymentFilter.page), limit: '25' });
     if (paymentFilter.status) qs.set('status', paymentFilter.status);
     if (paymentFilter.from) qs.set('from', paymentFilter.from);
     if (paymentFilter.to) qs.set('to', paymentFilter.to);
@@ -783,12 +807,15 @@ const ADMIN_JS = `(function() {
             </tbody>
           </table>
         </div>
+        \${renderPagination(data.pagination, 'pay')}
       </div>
     \`;
 
+    bindPagination(data.pagination, 'pay', paymentFilter, renderPayments);
     document.querySelectorAll('[data-pay-period]').forEach((el) => {
       el.onclick = () => {
         paymentFilter.period = el.dataset.payPeriod;
+        paymentFilter.page = 1;
         if (paymentFilter.period === 'custom' && !paymentFilter.from) {
           const today = new Date().toISOString().slice(0, 10);
           paymentFilter.from = today;
@@ -800,6 +827,7 @@ const ADMIN_JS = `(function() {
     const applyPayFilters = () => {
       paymentFilter.q = $('paySearchInput').value.trim();
       paymentFilter.status = $('payStatusSelect').value;
+      paymentFilter.page = 1;
       if (paymentFilter.period === 'custom') {
         paymentFilter.from = $('payFromDate').value;
         paymentFilter.to = $('payToDate').value;
@@ -819,7 +847,7 @@ const ADMIN_JS = `(function() {
   }
 
   async function renderTransactions() {
-    const qs = new URLSearchParams({ period: txFilter.period });
+    const qs = new URLSearchParams({ period: txFilter.period, page: String(txFilter.page), limit: '25' });
     if (txFilter.network) qs.set('network', txFilter.network);
     if (txFilter.type) qs.set('type', txFilter.type);
     if (txFilter.status) qs.set('status', txFilter.status);
@@ -862,7 +890,7 @@ const ADMIN_JS = `(function() {
         <div class="card-header">
           <div>
             <h3 class="card-title">Agent Transactions</h3>
-            <div class="muted">Showing up to 200 most recent matching records</div>
+            <div class="muted">Paginated agent transaction ledger</div>
           </div>
           <button class="btn btn-outline btn-sm" id="exportTxCsvBtn">Export CSV</button>
         </div>
@@ -932,12 +960,15 @@ const ADMIN_JS = `(function() {
             </tbody>
           </table>
         </div>
+        \${renderPagination(data.pagination, 'tx')}
       </div>
     \`;
 
+    bindPagination(data.pagination, 'tx', txFilter, renderTransactions);
     document.querySelectorAll('[data-tx-period]').forEach((el) => {
       el.onclick = () => {
         txFilter.period = el.dataset.txPeriod;
+        txFilter.page = 1;
         if (txFilter.period === 'custom' && !txFilter.from) {
           const today = new Date().toISOString().slice(0, 10);
           txFilter.from = today;
@@ -949,6 +980,7 @@ const ADMIN_JS = `(function() {
     document.querySelectorAll('[data-tx-net]').forEach((el) => {
       el.onclick = () => {
         txFilter.network = txFilter.network === el.dataset.txNet ? '' : el.dataset.txNet;
+        txFilter.page = 1;
         renderTransactions();
       };
     });
@@ -957,6 +989,7 @@ const ADMIN_JS = `(function() {
       txFilter.network = $('txNetSelect').value;
       txFilter.type = $('txTypeSelect').value;
       txFilter.status = $('txStatusSelect').value;
+      txFilter.page = 1;
       if (txFilter.period === 'custom') {
         txFilter.from = $('txFromDate').value;
         txFilter.to = $('txToDate').value;
@@ -975,21 +1008,22 @@ const ADMIN_JS = `(function() {
     };
   }
 
-  async function renderUsers(q = '', status = '') {
-    const qs = new URLSearchParams();
-    if (q) qs.set('q', q);
-    if (status) qs.set('status', status);
-    const { users } = await api('/admin/users?' + qs.toString());
+  async function renderUsers() {
+    const qs = new URLSearchParams({ page: String(userFilter.page), limit: '25' });
+    if (userFilter.q) qs.set('q', userFilter.q);
+    if (userFilter.status) qs.set('status', userFilter.status);
+    const data = await api('/admin/users?' + qs.toString());
+    const users = data.users || [];
 
     $('tabContent').innerHTML = \`
       <div class="card">
         <div class="card-header"><h3 class="card-title">Registered Agents &amp; Entitlements</h3></div>
         <div class="toolbar">
-          <input id="userSearchInput" class="grow" placeholder="Search name, email, or phone..." value="\${esc(q)}" />
+          <input id="userSearchInput" class="grow" placeholder="Search name, email, or phone..." value="\${esc(userFilter.q)}" />
           <select id="userStatusSelect" class="w-auto">
             <option value="">All Statuses</option>
-            <option value="ACTIVE" \${status === 'ACTIVE' ? 'selected' : ''}>Active</option>
-            <option value="SUSPENDED" \${status === 'SUSPENDED' ? 'selected' : ''}>Suspended</option>
+            <option value="ACTIVE" \${userFilter.status === 'ACTIVE' ? 'selected' : ''}>Active</option>
+            <option value="SUSPENDED" \${userFilter.status === 'SUSPENDED' ? 'selected' : ''}>Suspended</option>
           </select>
           <button id="userFilterBtn" class="btn btn-sm">Filter</button>
         </div>
@@ -1007,8 +1041,9 @@ const ADMIN_JS = `(function() {
                   <td>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
                       <button class="btn btn-outline btn-sm" data-extend-trial="\${u.id}">+7d Trial</button>
-                      <button class="btn btn-sm \${u.accountStatus === 'ACTIVE' ? 'btn-danger' : ''}" data-toggle-user="\${u.id}" data-next="\${u.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">\${u.accountStatus === 'ACTIVE' ? 'Suspend' : 'Activate'}</button>
+                      <button class="btn btn-sm \${u.accountStatus === 'ACTIVE' ? 'btn-amber' : ''}" data-toggle-user="\${u.id}" data-next="\${u.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">\${u.accountStatus === 'ACTIVE' ? 'Suspend' : 'Activate'}</button>
                       <button class="btn btn-outline btn-sm" data-toggle-role="\${u.id}" data-next-role="\${u.role === 'ADMIN' ? 'AGENT' : 'ADMIN'}">\${u.role === 'ADMIN' ? 'Make Agent' : 'Make Admin'}</button>
+                      <button class="btn btn-danger btn-sm" data-delete-user="\${u.id}" data-user-email="\${esc(u.email)}">Delete</button>
                     </div>
                   </td>
                 </tr>
@@ -1016,10 +1051,17 @@ const ADMIN_JS = `(function() {
             </tbody>
           </table>
         </div>
+        \${renderPagination(data.pagination, 'user')}
       </div>
     \`;
 
-    $('userFilterBtn').onclick = () => renderUsers($('userSearchInput').value.trim(), $('userStatusSelect').value);
+    bindPagination(data.pagination, 'user', userFilter, renderUsers);
+    $('userFilterBtn').onclick = () => {
+      userFilter.q = $('userSearchInput').value.trim();
+      userFilter.status = $('userStatusSelect').value;
+      userFilter.page = 1;
+      renderUsers();
+    };
     document.querySelectorAll('[data-toggle-user]').forEach((btn) => {
       btn.onclick = async () => {
         await api('/admin/users/' + btn.dataset.toggleUser + '/status', {
@@ -1027,7 +1069,7 @@ const ADMIN_JS = `(function() {
           body: JSON.stringify({ accountStatus: btn.dataset.next }),
         });
         showToast('Updated account status');
-        renderUsers($('userSearchInput').value.trim(), $('userStatusSelect').value);
+        renderUsers();
       };
     });
     document.querySelectorAll('[data-extend-trial]').forEach((btn) => {
@@ -1037,7 +1079,7 @@ const ADMIN_JS = `(function() {
           body: JSON.stringify({ extraDays: 7 }),
         });
         showToast('Extended trial by 7 days');
-        renderUsers($('userSearchInput').value.trim(), $('userStatusSelect').value);
+        renderUsers();
       };
     });
     document.querySelectorAll('[data-toggle-role]').forEach((btn) => {
@@ -1047,7 +1089,22 @@ const ADMIN_JS = `(function() {
           body: JSON.stringify({ role: btn.dataset.nextRole }),
         });
         showToast('Updated user role');
-        renderUsers($('userSearchInput').value.trim(), $('userStatusSelect').value);
+        renderUsers();
+      };
+    });
+    document.querySelectorAll('[data-delete-user]').forEach((btn) => {
+      btn.onclick = async () => {
+        const email = btn.dataset.userEmail || 'this user';
+        if (!confirm('Permanently delete account "' + email + '"? This will remove their profile, transactions, and payment records.')) {
+          return;
+        }
+        try {
+          await api('/admin/users/' + btn.dataset.deleteUser, { method: 'DELETE' });
+          showToast('Deleted account ' + email);
+          renderUsers();
+        } catch (err) {
+          showToast(err.message);
+        }
       };
     });
   }

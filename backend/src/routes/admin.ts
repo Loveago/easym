@@ -372,10 +372,13 @@ router.get('/users', async (req, res, next) => {
   try {
     const q = String(req.query.q ?? '').trim();
     const status = String(req.query.status ?? '').trim();
+    const page = Math.max(1, Number(req.query.page ?? 1) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit ?? 25) || 25));
+    const skip = (page - 1) * limit;
 
-    const where: Record<string, unknown> = {};
+    const where: Prisma.UserWhereInput = {};
     if (status === 'ACTIVE' || status === 'SUSPENDED') {
-      where.accountStatus = status;
+      where.accountStatus = status as AccountStatus;
     }
     if (q) {
       where.OR = [
@@ -385,23 +388,56 @@ router.get('/users', async (req, res, next) => {
       ];
     }
 
-    const users = await prisma.user.findMany({
-      where,
-      orderBy: { createdAt: 'desc' },
-      take: 100,
-      select: {
-        id: true,
-        fullName: true,
-        email: true,
-        phone: true,
-        role: true,
-        accountStatus: true,
-        createdAt: true,
-        entitlement: true,
-        _count: { select: { transactions: true, payments: true } },
+    const [total, users] = await Promise.all([
+      prisma.user.count({ where }),
+      prisma.user.findMany({
+        where,
+        orderBy: { createdAt: 'desc' },
+        skip,
+        take: limit,
+        select: {
+          id: true,
+          fullName: true,
+          email: true,
+          phone: true,
+          role: true,
+          accountStatus: true,
+          createdAt: true,
+          entitlement: true,
+          _count: { select: { transactions: true, payments: true } },
+        },
+      }),
+    ]);
+
+    res.status(200).json({
+      users,
+      pagination: {
+        page,
+        limit,
+        total,
+        totalPages: Math.max(1, Math.ceil(total / limit)),
       },
     });
-    res.status(200).json({ users });
+  } catch (err) {
+    next(err);
+  }
+});
+
+router.delete('/users/:id', async (req, res, next) => {
+  try {
+    const targetId = String(req.params.id);
+    if (targetId === req.user!.id) {
+      throw new AppError(400, 'CANNOT_DELETE_SELF', 'You cannot delete your own active admin account.');
+    }
+    const existing = await prisma.user.findUnique({
+      where: { id: targetId },
+      select: { id: true, email: true },
+    });
+    if (!existing) {
+      throw new AppError(404, 'USER_NOT_FOUND', 'User account not found.');
+    }
+    await prisma.user.delete({ where: { id: targetId } });
+    res.status(200).json({ deleted: true, id: targetId, email: existing.email });
   } catch (err) {
     next(err);
   }
@@ -451,6 +487,10 @@ router.get('/transactions', async (req, res, next) => {
       ];
     }
 
+    const page = Math.max(1, Number(req.query.page ?? 1) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit ?? 25) || 25));
+    const skip = (page - 1) * limit;
+
     const successfulWhere: Prisma.TransactionWhereInput = {
       ...where,
       status: TransactionStatus.SUCCESSFUL,
@@ -459,7 +499,8 @@ router.get('/transactions', async (req, res, next) => {
       prisma.transaction.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: 200,
+        skip,
+        take: limit,
         include: {
           user: { select: { fullName: true, email: true, phone: true } },
         },
@@ -482,6 +523,12 @@ router.get('/transactions', async (req, res, next) => {
         telecelCount: telecelAgg._count,
         atVolumeGhs: Number(atAgg._sum?.amount ?? 0),
         atCount: atAgg._count,
+      },
+      pagination: {
+        page,
+        limit,
+        total: totalCount,
+        totalPages: Math.max(1, Math.ceil(totalCount / limit)),
       },
       transactions,
     });
@@ -511,17 +558,23 @@ router.get('/payments', async (req, res, next) => {
       ];
     }
 
-    const [breakdown, filteredSuccessAgg, payments] = await Promise.all([
+    const page = Math.max(1, Number(req.query.page ?? 1) || 1);
+    const limit = Math.min(100, Math.max(1, Number(req.query.limit ?? 25) || 25));
+    const skip = (page - 1) * limit;
+
+    const [breakdown, filteredSuccessAgg, totalPayments, payments] = await Promise.all([
       getPaymentBreakdown(),
       prisma.payment.aggregate({
         where: { ...where, status: 'SUCCESS' },
         _sum: { amount: true },
         _count: true,
       }),
+      prisma.payment.count({ where }),
       prisma.payment.findMany({
         where,
         orderBy: { createdAt: 'desc' },
-        take: 200,
+        skip,
+        take: limit,
         include: {
           user: { select: { fullName: true, email: true, phone: true } },
           plan: { select: { code: true, name: true } },
@@ -534,6 +587,12 @@ router.get('/payments', async (req, res, next) => {
         ...breakdown,
         filteredAmountGhs: Number(filteredSuccessAgg._sum.amount ?? 0),
         filteredSuccessCount: filteredSuccessAgg._count,
+      },
+      pagination: {
+        page,
+        limit,
+        total: totalPayments,
+        totalPages: Math.max(1, Math.ceil(totalPayments / limit)),
       },
       payments,
     });

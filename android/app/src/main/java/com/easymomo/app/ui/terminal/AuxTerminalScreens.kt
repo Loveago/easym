@@ -52,6 +52,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.unit.dp
 import com.easymomo.app.domain.model.NetworkType
 import com.easymomo.app.domain.model.TransactionType
+import com.easymomo.app.ui.theme.AccessibilityDisclosureDialog
 import com.easymomo.app.ui.theme.EasyMoMoCard
 import com.easymomo.app.ui.theme.EmeraldPrimary
 import com.easymomo.app.ui.theme.EmptyStateView
@@ -162,6 +163,7 @@ fun CustomUssdScreen(
 ) {
     val context = LocalContext.current
     val uiState by terminalViewModel.uiState.collectAsState()
+    var showAccessibilityDisclosureDialog by remember { mutableStateOf(false) }
     var ussdCode by remember { mutableStateOf("") }
 
     Scaffold(
@@ -740,6 +742,7 @@ fun HelpSetupScreen(
 ) {
     val context = LocalContext.current
     val uiState by terminalViewModel.uiState.collectAsState()
+    var showAccessibilityDisclosureDialog by remember { mutableStateOf(false) }
 
     val permissionLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.RequestMultiplePermissions()
@@ -803,12 +806,20 @@ fun HelpSetupScreen(
                 Spacer(modifier = Modifier.height(10.dp))
                 TerminalOutlinedButton(
                     label = if (uiState.isAccessibilityEnabled) "Accessibility Assistant Enabled" else "Open Accessibility Settings",
-                    onClick = {
-                        context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
-                    },
+                    onClick = { showAccessibilityDisclosureDialog = true },
                     modifier = Modifier.fillMaxWidth()
                 )
             }
         }
+    }
+
+    if (showAccessibilityDisclosureDialog) {
+        AccessibilityDisclosureDialog(
+            onAccept = {
+                showAccessibilityDisclosureDialog = false
+                context.startActivity(Intent(Settings.ACTION_ACCESSIBILITY_SETTINGS))
+            },
+            onDecline = { showAccessibilityDisclosureDialog = false }
+        )
     }
 }

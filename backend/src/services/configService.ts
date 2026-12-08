@@ -216,17 +216,51 @@ export async function grantTrialExtension(
   extraDays: number,
   db: PrismaClient = defaultPrisma,
 ) {
+  return grantSubscriptionDays(userId, extraDays, 'TRIAL', db);
+}
+
+export async function grantSubscriptionDays(
+  userId: string,
+  days: number,
+  mode: 'ACTIVE' | 'TRIAL' = 'ACTIVE',
+  db: PrismaClient = defaultPrisma,
+) {
   const entitlement = await db.subscriptionEntitlement.findUnique({ where: { userId } });
+  const now = new Date();
+
   if (!entitlement) {
-    throw new AppError(404, 'ENTITLEMENT_NOT_FOUND', 'User entitlement not found');
+    const expires = new Date(now.getTime() + days * MS_PER_DAY);
+    return db.subscriptionEntitlement.create({
+      data: {
+        userId,
+        status: mode === 'ACTIVE' ? EntitlementStatus.ACTIVE : EntitlementStatus.TRIAL,
+        trialStartedAt: mode === 'TRIAL' ? now : null,
+        trialExpiresAt: mode === 'TRIAL' ? expires : null,
+        paidUntil: mode === 'ACTIVE' ? expires : null,
+      },
+    });
   }
 
-  const now = new Date();
+  if (mode === 'ACTIVE') {
+    const base =
+      entitlement.paidUntil && entitlement.paidUntil.getTime() > now.getTime()
+        ? entitlement.paidUntil
+        : now;
+    const newPaidUntil = new Date(base.getTime() + days * MS_PER_DAY);
+    return db.subscriptionEntitlement.update({
+      where: { userId },
+      data: {
+        status: EntitlementStatus.ACTIVE,
+        paidUntil: newPaidUntil,
+      },
+    });
+  }
+
   const base =
     entitlement.trialExpiresAt && entitlement.trialExpiresAt.getTime() > now.getTime()
       ? entitlement.trialExpiresAt
       : now;
-  const newExpires = new Date(base.getTime() + extraDays * MS_PER_DAY);
+  const newExpires = new Date(base.getTime() + days * MS_PER_DAY);
 
   return db.subscriptionEntitlement.update({
     where: { userId },

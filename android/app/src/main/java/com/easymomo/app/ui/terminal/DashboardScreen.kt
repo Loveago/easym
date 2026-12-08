@@ -127,6 +127,7 @@ import com.easymomo.app.ussd.capture.SimpleCustomUssdFlow
 import com.easymomo.app.ussd.model.PresetUssdFlow
 import com.easymomo.app.ussd.model.PresetUssdFlows
 import com.easymomo.app.ussd.model.UssdSessionState
+import com.easymomo.app.ui.theme.AccessibilityDisclosureDialog
 import com.easymomo.app.ui.theme.EasyMoMoCard
 import com.easymomo.app.ui.theme.AmberAccent
 import com.easymomo.app.ui.theme.EmeraldPrimary
@@ -2217,25 +2218,10 @@ private fun AccessibilityPromptDialog(
     onEnableAccessibility: () -> Unit,
     onDialManually: () -> Unit
 ) {
-    androidx.compose.material3.AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text("Enable USSD Auto-Entry?") },
-        text = {
-            Text(
-                "To automatically enter the customer phone number, amount, and menu options into the USSD prompt, Android requires 'EasyMoMo USSD Assistant' to be enabled in Accessibility Settings.\n\n" +
-                    "Your agent MoMo PIN is NEVER read, stored, or entered automatically—you will enter your PIN manually at the final step."
-            )
-        },
-        confirmButton = {
-            TextButton(onClick = onEnableAccessibility) {
-                Text("Enable Accessibility")
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDialManually) {
-                Text("Dial Manually")
-            }
-        }
+    AccessibilityDisclosureDialog(
+        onAccept = onEnableAccessibility,
+        onDecline = onDialManually,
+        declineLabel = "Decline (Dial Manually)"
     )
 }
 

@@ -11,6 +11,7 @@ import { validate } from '../middleware/validate';
 import { loginAgent } from '../services/authService';
 import {
   createDataBundle,
+  grantSubscriptionDays,
   grantTrialExtension,
   publishUssdFlow,
   rollbackUssdFlow,
@@ -127,7 +128,12 @@ const userStatusSchema = z.object({
 });
 
 const trialExtendSchema = z.object({
-  extraDays: z.number().int().min(1).max(90),
+  extraDays: z.number().int().min(1).max(3650),
+});
+
+const grantSubscriptionSchema = z.object({
+  days: z.number().int().min(1).max(3650),
+  mode: z.enum(['ACTIVE', 'TRIAL']).default('ACTIVE'),
 });
 
 const upsertPlanSchema = z.object({
@@ -195,14 +201,30 @@ router.post('/users/:id/trial-extend', validate(trialExtendSchema), async (req, 
   }
 });
 
-router.put('/plans', validate(upsertPlanSchema), async (req, res, next) => {
+router.post('/users/:id/subscription', validate(grantSubscriptionSchema), async (req, res, next) => {
+  try {
+    const entitlement = await grantSubscriptionDays(
+      String(req.params.id),
+      req.body.days,
+      req.body.mode,
+    );
+    res.status(200).json({ entitlement });
+  } catch (err) {
+    next(err);
+  }
+});
+
+const handleUpsertPlan: import('express').RequestHandler = async (req, res, next) => {
   try {
     const plan = await upsertSubscriptionPlan(req.body);
     res.status(200).json({ plan });
   } catch (err) {
     next(err);
   }
-});
+};
+
+router.put('/plans', validate(upsertPlanSchema), handleUpsertPlan);
+router.post('/plans', validate(upsertPlanSchema), handleUpsertPlan);
 
 function resolveDateBounds(
   period: string,

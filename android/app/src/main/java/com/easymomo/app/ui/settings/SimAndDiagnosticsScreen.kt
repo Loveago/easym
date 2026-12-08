@@ -75,6 +75,7 @@ import com.easymomo.app.domain.model.TransactionType
 import com.easymomo.app.ui.auth.AuthViewModel
 import com.easymomo.app.ui.terminal.TerminalViewModel
 import com.easymomo.app.ussd.model.CustomUssdFeatureKey
+import com.easymomo.app.ui.theme.AccessibilityDisclosureDialog
 import com.easymomo.app.ui.theme.EasyMoMoCard
 import com.easymomo.app.ui.theme.EmeraldPrimary
 import com.easymomo.app.ui.theme.EmeraldPrimaryContainer
@@ -115,6 +116,7 @@ fun SimAndDiagnosticsScreen(
     val permissionHelper = remember(context) { PermissionCapabilityManager(context) }
     var isSmsNotificationEnabled by remember { mutableStateOf(permissionHelper.isNotificationListenerEnabled()) }
     var showSmsDisclosureDialog by remember { mutableStateOf(false) }
+    var showAccessibilityDisclosureDialog by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
     // Refresh permissions & SIM status automatically when returning from Android Settings
@@ -1001,7 +1003,7 @@ fun SimAndDiagnosticsScreen(
                         Text("Grant Phone Perms")
                     }
                     Button(
-                        onClick = onOpenAccessibilitySettings,
+                        onClick = { showAccessibilityDisclosureDialog = true },
                         colors = ButtonDefaults.buttonColors(containerColor = EmeraldPrimary),
                         modifier = Modifier.weight(1f)
                     ) {
@@ -1197,6 +1199,16 @@ fun SimAndDiagnosticsScreen(
                     Text("Cancel")
                 }
             }
+        )
+    }
+
+    if (showAccessibilityDisclosureDialog) {
+        AccessibilityDisclosureDialog(
+            onAccept = {
+                showAccessibilityDisclosureDialog = false
+                onOpenAccessibilitySettings()
+            },
+            onDecline = { showAccessibilityDisclosureDialog = false }
         )
     }
 }

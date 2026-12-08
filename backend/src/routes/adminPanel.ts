@@ -332,6 +332,62 @@ const ADMIN_HTML = `<!DOCTYPE html>
     }
     .err { color: var(--danger); font-size: 13px; margin-top: 10px; }
     .muted { color: var(--muted); font-size: 12px; }
+    tr.user-row { cursor: pointer; transition: background 0.12s; }
+    tr.user-row:hover { background: #f8fafc; }
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(11, 31, 24, 0.58);
+      backdrop-filter: blur(2px);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 90;
+    }
+    .modal-backdrop.hidden { display: none; }
+    .modal-dialog {
+      background: var(--surface, #ffffff);
+      color: var(--text, #0f241d);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      width: 100%;
+      max-width: 560px;
+      max-height: 90vh;
+      overflow-y: auto;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.25);
+    }
+    .modal-header {
+      padding: 18px 20px;
+      border-bottom: 1px solid var(--border);
+      display: flex;
+      justify-content: space-between;
+      align-items: flex-start;
+      gap: 12px;
+    }
+    .modal-header h3 { margin: 0; font-size: 17px; font-weight: 700; }
+    .modal-close {
+      background: transparent;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      width: 30px;
+      height: 30px;
+      font-size: 18px;
+      line-height: 1;
+      cursor: pointer;
+      color: var(--muted);
+    }
+    .modal-body { padding: 18px 20px; display: flex; flex-direction: column; gap: 16px; }
+    .modal-section {
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      background: #f8fafc;
+    }
+    .modal-section h4 { margin: 0 0 10px 0; font-size: 13px; font-weight: 700; text-transform: uppercase; letter-spacing: 0.04em; color: var(--muted); }
+    .quick-grid { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 12px; }
+    .info-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; font-size: 13px; }
+    .info-label { font-size: 11px; color: var(--muted); text-transform: uppercase; letter-spacing: 0.04em; }
   </style>
 </head>
 <body>
@@ -404,6 +460,18 @@ const ADMIN_HTML = `<!DOCTYPE html>
     </div>
   </div>
 
+  <div id="userModal" class="modal-backdrop hidden">
+    <div class="modal-dialog" role="dialog" aria-modal="true" aria-labelledby="userModalTitle">
+      <div class="modal-header">
+        <div>
+          <h3 id="userModalTitle">Manage Account</h3>
+          <div id="userModalSub" class="muted"></div>
+        </div>
+        <button id="userModalClose" class="modal-close" type="button" aria-label="Close">&times;</button>
+      </div>
+      <div id="userModalBody" class="modal-body"></div>
+    </div>
+  </div>
   <div id="toast" class="toast hidden"></div>
   <script src="/admin.js"></script>
 </body>
@@ -1032,7 +1100,7 @@ const ADMIN_JS = `(function() {
             <thead><tr><th>Agent</th><th>Role</th><th>Account</th><th>Entitlement</th><th>Activity</th><th>Actions</th></tr></thead>
             <tbody>
               \${users.map(u => \`
-                <tr>
+                <tr class="user-row" data-open-user="\${u.id}">
                   <td><strong>\${esc(u.fullName)}</strong><div class="muted">\${esc(u.email)} • \${esc(u.phone)}</div></td>
                   <td><span class="pill \${u.role === 'ADMIN' ? 'pill-amber' : 'pill-gray'}">\${esc(u.role)}</span></td>
                   <td>\${statusPill(u.accountStatus)}</td>
@@ -1040,9 +1108,8 @@ const ADMIN_JS = `(function() {
                   <td class="muted">\${u._count.transactions} tx • \${u._count.payments} pay</td>
                   <td>
                     <div style="display:flex; gap:6px; flex-wrap:wrap;">
-                      <button class="btn btn-outline btn-sm" data-extend-trial="\${u.id}">+7d Trial</button>
-                      <button class="btn btn-sm \${u.accountStatus === 'ACTIVE' ? 'btn-amber' : ''}" data-toggle-user="\${u.id}" data-next="\${u.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE'}">\${u.accountStatus === 'ACTIVE' ? 'Suspend' : 'Activate'}</button>
-                      <button class="btn btn-outline btn-sm" data-toggle-role="\${u.id}" data-next-role="\${u.role === 'ADMIN' ? 'AGENT' : 'ADMIN'}">\${u.role === 'ADMIN' ? 'Make Agent' : 'Make Admin'}</button>
+                      <button class="btn btn-sm" data-manage-user="\${u.id}">Manage</button>
+                      <button class="btn btn-outline btn-sm" data-extend-trial="\${u.id}">+30d Sub</button>
                       <button class="btn btn-danger btn-sm" data-delete-user="\${u.id}" data-user-email="\${esc(u.email)}">Delete</button>
                     </div>
                   </td>
@@ -1055,6 +1122,141 @@ const ADMIN_JS = `(function() {
       </div>
     \`;
 
+    const usersById = new Map(users.map(u => [u.id, u]));
+
+    function closeUserModal() {
+      $('userModal').classList.add('hidden');
+    }
+
+    $('userModalClose').onclick = closeUserModal;
+    $('userModal').onclick = (e) => {
+      if (e.target === $('userModal')) closeUserModal();
+    };
+
+    function openUserModal(u) {
+      if (!u) return;
+      $('userModalTitle').textContent = u.fullName;
+      $('userModalSub').textContent = u.email + ' • ' + u.phone;
+      const ent = u.entitlement;
+      const expiryText = ent?.paidUntil
+        ? 'Paid until ' + fmtDate(ent.paidUntil)
+        : (ent?.trialExpiresAt ? 'Trial ends ' + fmtDate(ent.trialExpiresAt) : 'No active expiry');
+
+      $('userModalBody').innerHTML = \`
+        <div class="info-grid">
+          <div><div class="info-label">Account Status</div><div style="margin-top:4px;">\${statusPill(u.accountStatus)}</div></div>
+          <div><div class="info-label">Role</div><div style="margin-top:4px;"><span class="pill \${u.role === 'ADMIN' ? 'pill-amber' : 'pill-gray'}">\${esc(u.role)}</span></div></div>
+          <div><div class="info-label">Entitlement</div><div style="margin-top:4px;">\${statusPill(ent?.status)} <span class="muted">\${esc(expiryText)}</span></div></div>
+          <div><div class="info-label">Activity</div><div style="margin-top:4px;">\${u._count.transactions} tx • \${u._count.payments} payments</div></div>
+        </div>
+
+        <div class="modal-section">
+          <h4>Grant Subscription / Days</h4>
+          <div class="quick-grid">
+            <button class="btn btn-outline btn-sm" data-grant-days="7" data-grant-mode="ACTIVE">+7 Days</button>
+            <button class="btn btn-sm" data-grant-days="30" data-grant-mode="ACTIVE">+30 Days (1 Mo)</button>
+            <button class="btn btn-sm" data-grant-days="90" data-grant-mode="ACTIVE">+90 Days (3 Mos)</button>
+            <button class="btn btn-outline btn-sm" data-grant-days="180" data-grant-mode="ACTIVE">+180 Days (6 Mos)</button>
+            <button class="btn btn-outline btn-sm" data-grant-days="365" data-grant-mode="ACTIVE">+365 Days (1 Yr)</button>
+          </div>
+          <div style="display:flex; gap:8px; flex-wrap:wrap; align-items:center;">
+            <input id="modalSubDays" type="number" min="1" max="3650" value="30" style="width:95px;" />
+            <select id="modalSubMode" style="flex:1; min-width:170px;">
+              <option value="ACTIVE">Paid Subscription (ACTIVE)</option>
+              <option value="TRIAL">Trial Extension (TRIAL)</option>
+            </select>
+            <button id="modalApplyDaysBtn" class="btn btn-sm">Apply Days</button>
+          </div>
+        </div>
+
+        <div class="modal-section">
+          <h4>Account Controls</h4>
+          <div style="display:flex; gap:8px; flex-wrap:wrap;">
+            <button id="modalToggleStatusBtn" class="btn btn-sm \${u.accountStatus === 'ACTIVE' ? 'btn-amber' : ''}">
+              \${u.accountStatus === 'ACTIVE' ? 'Suspend Account' : 'Activate Account'}
+            </button>
+            <button id="modalToggleRoleBtn" class="btn btn-outline btn-sm">
+              \${u.role === 'ADMIN' ? 'Demote to Agent' : 'Promote to Admin'}
+            </button>
+            <button id="modalDeleteBtn" class="btn btn-danger btn-sm">Delete Account</button>
+          </div>
+        </div>
+      \`;
+
+      $('userModal').classList.remove('hidden');
+
+      async function applyDays(days, mode) {
+        const parsed = Number(days);
+        if (!Number.isInteger(parsed) || parsed < 1 || parsed > 3650) {
+          showToast('Enter a valid number of days (1 - 3650)');
+          return;
+        }
+        try {
+          await api('/admin/users/' + u.id + '/subscription', {
+            method: 'POST',
+            body: JSON.stringify({ days: parsed, mode }),
+          });
+          showToast((mode === 'ACTIVE' ? 'Added ' + parsed + ' subscription days' : 'Extended trial by ' + parsed + ' days') + ' for ' + u.fullName);
+          closeUserModal();
+          renderUsers();
+        } catch (err) {
+          showToast(err.message || 'Failed to update subscription');
+        }
+      }
+
+      document.querySelectorAll('#userModalBody [data-grant-days]').forEach((b) => {
+        b.onclick = () => applyDays(b.dataset.grantDays, b.dataset.grantMode || 'ACTIVE');
+      });
+
+      $('modalApplyDaysBtn').onclick = () => {
+        applyDays($('modalSubDays').value, $('modalSubMode').value);
+      };
+
+      $('modalToggleStatusBtn').onclick = async () => {
+        const nextStatus = u.accountStatus === 'ACTIVE' ? 'SUSPENDED' : 'ACTIVE';
+        try {
+          await api('/admin/users/' + u.id + '/status', {
+            method: 'PATCH',
+            body: JSON.stringify({ accountStatus: nextStatus }),
+          });
+          showToast('Account ' + (nextStatus === 'SUSPENDED' ? 'suspended' : 'activated'));
+          closeUserModal();
+          renderUsers();
+        } catch (err) {
+          showToast(err.message || 'Failed to update status');
+        }
+      };
+
+      $('modalToggleRoleBtn').onclick = async () => {
+        const nextRole = u.role === 'ADMIN' ? 'AGENT' : 'ADMIN';
+        try {
+          await api('/admin/users/' + u.id + '/role', {
+            method: 'PATCH',
+            body: JSON.stringify({ role: nextRole }),
+          });
+          showToast('Updated role to ' + nextRole);
+          closeUserModal();
+          renderUsers();
+        } catch (err) {
+          showToast(err.message || 'Failed to update role');
+        }
+      };
+
+      $('modalDeleteBtn').onclick = async () => {
+        if (!confirm('Permanently delete account "' + u.email + '"? This will remove their profile, transactions, and payment records.')) {
+          return;
+        }
+        try {
+          await api('/admin/users/' + u.id, { method: 'DELETE' });
+          showToast('Deleted account ' + u.email);
+          closeUserModal();
+          renderUsers();
+        } catch (err) {
+          showToast(err.message || 'Failed to delete account');
+        }
+      };
+    }
+
     bindPagination(data.pagination, 'user', userFilter, renderUsers);
     $('userFilterBtn').onclick = () => {
       userFilter.q = $('userSearchInput').value.trim();
@@ -1062,38 +1264,36 @@ const ADMIN_JS = `(function() {
       userFilter.page = 1;
       renderUsers();
     };
-    document.querySelectorAll('[data-toggle-user]').forEach((btn) => {
-      btn.onclick = async () => {
-        await api('/admin/users/' + btn.dataset.toggleUser + '/status', {
-          method: 'PATCH',
-          body: JSON.stringify({ accountStatus: btn.dataset.next }),
-        });
-        showToast('Updated account status');
-        renderUsers();
+    document.querySelectorAll('[data-open-user]').forEach((row) => {
+      row.onclick = (e) => {
+        if (e.target.closest('button')) return;
+        openUserModal(usersById.get(row.dataset.openUser));
+      };
+    });
+    document.querySelectorAll('[data-manage-user]').forEach((btn) => {
+      btn.onclick = (e) => {
+        e.stopPropagation();
+        openUserModal(usersById.get(btn.dataset.manageUser));
       };
     });
     document.querySelectorAll('[data-extend-trial]').forEach((btn) => {
-      btn.onclick = async () => {
-        await api('/admin/users/' + btn.dataset.extendTrial + '/trial-extend', {
-          method: 'POST',
-          body: JSON.stringify({ extraDays: 7 }),
-        });
-        showToast('Extended trial by 7 days');
-        renderUsers();
-      };
-    });
-    document.querySelectorAll('[data-toggle-role]').forEach((btn) => {
-      btn.onclick = async () => {
-        await api('/admin/users/' + btn.dataset.toggleRole + '/role', {
-          method: 'PATCH',
-          body: JSON.stringify({ role: btn.dataset.nextRole }),
-        });
-        showToast('Updated user role');
-        renderUsers();
+      btn.onclick = async (e) => {
+        e.stopPropagation();
+        try {
+          await api('/admin/users/' + btn.dataset.extendTrial + '/subscription', {
+            method: 'POST',
+            body: JSON.stringify({ days: 30, mode: 'ACTIVE' }),
+          });
+          showToast('Added 30 subscription days');
+          renderUsers();
+        } catch (err) {
+          showToast(err.message || 'Failed to add subscription days');
+        }
       };
     });
     document.querySelectorAll('[data-delete-user]').forEach((btn) => {
-      btn.onclick = async () => {
+      btn.onclick = async (e) => {
+        e.stopPropagation();
         const email = btn.dataset.userEmail || 'this user';
         if (!confirm('Permanently delete account "' + email + '"? This will remove their profile, transactions, and payment records.')) {
           return;
@@ -1159,20 +1359,24 @@ const ADMIN_JS = `(function() {
     document.querySelectorAll('[data-save-plan]').forEach((btn) => {
       btn.onclick = async () => {
         const id = btn.dataset.savePlan;
-        await api('/admin/plans', {
-          method: 'POST',
-          body: JSON.stringify({
-            code: btn.dataset.code,
-            name: $('pname_' + id).value.trim(),
-            billingInterval: btn.dataset.interval,
-            currency: btn.dataset.currency,
-            durationDays: Number($('pdays_' + id).value),
-            price: Number($('pprice_' + id).value),
-            active: $('pact_' + id).value === 'true',
-          }),
-        });
-        showToast('Subscription plan saved');
-        renderPlansAndBundles();
+        try {
+          await api('/admin/plans', {
+            method: 'PUT',
+            body: JSON.stringify({
+              code: btn.dataset.code,
+              name: $('pname_' + id).value.trim(),
+              billingInterval: btn.dataset.interval,
+              currency: btn.dataset.currency,
+              durationDays: Number($('pdays_' + id).value),
+              price: Number($('pprice_' + id).value),
+              active: $('pact_' + id).value === 'true',
+            }),
+          });
+          showToast('Subscription plan saved');
+          renderPlansAndBundles();
+        } catch (err) {
+          showToast(err.message || 'Failed to save plan');
+        }
       };
     });
 

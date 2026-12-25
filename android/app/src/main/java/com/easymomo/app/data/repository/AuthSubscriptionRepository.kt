@@ -247,7 +247,11 @@ class AuthSubscriptionRepository(
             val response = api.getProfile()
             val body = response.body()
             if (!response.isSuccessful || body == null) {
-                throw IllegalStateException("Unable to refresh profile (${response.code()})")
+                handleUnauthorizedIfNeeded(response.code())
+                throw IllegalStateException(
+                    if (response.code() == 401) "Session expired. Please sign in again."
+                    else "Unable to refresh profile (${response.code()})"
+                )
             }
             val user = AgentUser(
                 id = body.user.id,
@@ -272,7 +276,11 @@ class AuthSubscriptionRepository(
         return runCatching {
             val response = api.getSubscriptionStatus()
             if (!response.isSuccessful) {
-                throw IllegalStateException("Unable to refresh subscription (${response.code()})")
+                handleUnauthorizedIfNeeded(response.code())
+                throw IllegalStateException(
+                    if (response.code() == 401) "Session expired. Please sign in again."
+                    else "Unable to refresh subscription (${response.code()})"
+                )
             }
             val wrapper = response.body() ?: throw IllegalStateException("Empty subscription response")
             val info = wrapper.entitlement.toDomain()
@@ -296,7 +304,11 @@ class AuthSubscriptionRepository(
         return runCatching {
             val response = api.initializePayment(InitializePaymentRequest(planId = planId))
             if (!response.isSuccessful) {
-                throw IllegalStateException("Could not initialize Paystack checkout (${response.code()})")
+                handleUnauthorizedIfNeeded(response.code())
+                throw IllegalStateException(
+                    if (response.code() == 401) "Your session has expired. Please sign in again to continue."
+                    else "Could not initialize Paystack checkout (${response.code()})"
+                )
             }
             response.body() ?: throw IllegalStateException("Empty Paystack initialization response")
         }
@@ -306,7 +318,11 @@ class AuthSubscriptionRepository(
         return runCatching {
             val response = api.verifyPayment(reference)
             if (!response.isSuccessful) {
-                throw IllegalStateException("Payment verification failed (${response.code()})")
+                handleUnauthorizedIfNeeded(response.code())
+                throw IllegalStateException(
+                    if (response.code() == 401) "Session expired. Please sign in again."
+                    else "Payment verification failed (${response.code()})"
+                )
             }
             val body = response.body() ?: throw IllegalStateException("Empty verification response")
             val paymentStatus = body.payment?.status
@@ -325,7 +341,11 @@ class AuthSubscriptionRepository(
         return runCatching {
             val response = api.getPaymentHistory()
             if (!response.isSuccessful) {
-                throw IllegalStateException("Could not load payment history (${response.code()})")
+                handleUnauthorizedIfNeeded(response.code())
+                throw IllegalStateException(
+                    if (response.code() == 401) "Session expired. Please sign in again."
+                    else "Could not load payment history (${response.code()})"
+                )
             }
             response.body()?.payments.orEmpty()
         }
@@ -342,6 +362,15 @@ class AuthSubscriptionRepository(
             sessionStore.clearSession()
             runCatching { onUserLoggedOut?.invoke(previousUserId) }
         }
+        _currentUser.value = null
+        _subscription.value = SubscriptionInfo()
+    }
+
+    private fun handleUnauthorizedIfNeeded(code: Int) {
+        if (code != 401) return
+        val previousUserId = _currentUser.value?.id
+        sessionStore.clearSession()
+        runCatching { onUserLoggedOut?.invoke(previousUserId) }
         _currentUser.value = null
         _subscription.value = SubscriptionInfo()
     }

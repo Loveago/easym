@@ -8,7 +8,7 @@ const envSchema = z.object({
   PORT: z.coerce.number().int().positive().default(4000),
   DATABASE_URL: z.string().min(1).default('postgresql://postgres:postgres@localhost:5432/easymomo?schema=public'),
   JWT_SECRET: z.string().min(16).default('dev-only-jwt-secret-change-in-production'),
-  JWT_EXPIRES_IN: z.string().default('7d'),
+  JWT_EXPIRES_IN: z.string().default('365d'),
   PAYSTACK_SECRET_KEY: z.string().default('sk_test_placeholder'),
   PAYSTACK_BASE_URL: z.string().url().default('https://api.paystack.co'),
   PAYSTACK_CALLBACK_URL: z.string().url().default('https://backend-omega-blue-30.vercel.app/api/subscriptions/callback'),

@@ -144,6 +144,22 @@ private fun EasyMoMoNavGraph(
     customUssdViewModel: CustomUssdViewModel
 ) {
     val navController = rememberNavController()
+    val currentUser by authViewModel.currentUser.collectAsStateWithLifecycle()
+
+    LaunchedEffect(currentUser) {
+        if (currentUser == null) {
+            val currentRoute = navController.currentBackStackEntry?.destination?.route
+            if (currentRoute != null &&
+                currentRoute != Routes.SPLASH &&
+                currentRoute != Routes.ONBOARDING &&
+                currentRoute != Routes.AUTH
+            ) {
+                navController.navigate(Routes.AUTH) {
+                    popUpTo(0) { inclusive = true }
+                }
+            }
+        }
+    }
 
     NavHost(navController = navController, startDestination = Routes.SPLASH) {
         composable(Routes.SPLASH) {

@@ -370,9 +370,11 @@ class AuthSubscriptionRepository(
         if (code != 401) return
         val previousUserId = _currentUser.value?.id
         sessionStore.clearSession()
-        runCatching { onUserLoggedOut?.invoke(previousUserId) }
         _currentUser.value = null
         _subscription.value = SubscriptionInfo()
+        backgroundScope.launch {
+            runCatching { onUserLoggedOut?.invoke(previousUserId) }
+        }
     }
 
     private fun extractBackendErrorMessage(rawBody: String?, fallback: String): String {
